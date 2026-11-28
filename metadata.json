@@ -1,0 +1,6 @@
+{
+  "name": "JALGURU by Superweld",
+  "description": "Wastewater Plant Doctor & Educational Comic Hub — instant STP/ETP biological troubleshooting, voice & photo diagnosis in English and Hindi, and Superweld product dosing guidance.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
