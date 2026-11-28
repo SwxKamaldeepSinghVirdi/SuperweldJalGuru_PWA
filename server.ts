@@ -405,7 +405,7 @@ function recordReportAnalytics(report: DiagnosisReport, selectedIds: string[]): 
   saveStore(store);
 }
 
-async function startServer() {
+export function createApp() {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
 
@@ -1197,6 +1197,12 @@ Operator Question: ${message.trim()}`
     res.json({ analytics: summary, aiCallsCount: store.analytics.aiCallsCount });
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = createApp();
+
   // Vite dev middleware or production static assets
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -1218,4 +1224,6 @@ Operator Question: ${message.trim()}`
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
