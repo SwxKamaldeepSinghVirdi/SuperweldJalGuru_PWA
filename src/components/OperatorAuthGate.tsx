@@ -134,13 +134,13 @@ export const OperatorAuthGate: React.FC<OperatorAuthGateProps> = ({
     : submitLabel
     ? submitLabel[language]
     : language === 'hi'
-    ? 'सत्यापित करें और प्लांट डॉक्टर खोलें'
-    : 'Verify OTP & Unlock Plant Doctor';
+    ? 'सत्यापित करें और आगे बढ़ें'
+    : 'Verify and continue';
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-950 p-1">
+        <div className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl bg-sky-50 p-1 dark:bg-slate-950">
           <button
             type="button"
             onClick={() => {
@@ -149,13 +149,13 @@ export const OperatorAuthGate: React.FC<OperatorAuthGateProps> = ({
               setAuthError(null);
               setOtpMessage(null);
             }}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               authMode === 'signup'
                 ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            {language === 'hi' ? 'नया ऑपरेटर साइन-अप' : 'New Operator Signup'}
+            {language === 'hi' ? 'खाता बनाएँ' : 'Create an account'}
           </button>
           <button
             type="button"
@@ -165,13 +165,13 @@ export const OperatorAuthGate: React.FC<OperatorAuthGateProps> = ({
               setAuthError(null);
               setOtpMessage(null);
             }}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               authMode === 'login'
                 ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            {language === 'hi' ? 'पंजीकृत नंबर से साइन-इन' : 'Returning Operator Sign In'}
+            {language === 'hi' ? 'साइन इन करें' : 'Sign in'}
           </button>
         </div>
 
@@ -290,8 +290,8 @@ export const OperatorAuthGate: React.FC<OperatorAuthGateProps> = ({
                   />
                   <span className="leading-relaxed">
                     {language === 'hi'
-                      ? 'मैं भारत के DPDP अधिनियम के तहत JALGURU प्लांट डॉक्टर व कॉमिक सेवाओं और सुपरवेल्ड तकनीकी फॉलो-अप के लिए अपना मोबाइल नंबर व विवरण सुरक्षित रखने की सहमति देता/देती हूं।'
-                      : 'I consent under India’s DPDP Act for Superweld to store my account and diagnostic details for Plant Doctor, Jalguru Comics access, and technical follow-up.'}
+                      ? 'मैं भारत के DPDP अधिनियम के तहत जलगुरु व कॉमिक सेवाओं और सुपरवेल्ड तकनीकी फॉलो-अप के लिए अपना मोबाइल नंबर व विवरण सुरक्षित रखने की सहमति देता/देती हूं।'
+                      : 'I consent under India’s DPDP Act for Superweld to store my account and diagnostic details for Ask JalGuru, comic access, and technical follow-up.'}
                   </span>
                 </label>
               </div>
@@ -302,7 +302,7 @@ export const OperatorAuthGate: React.FC<OperatorAuthGateProps> = ({
             <button
               type="submit"
               disabled={authLoading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-sky-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="brand-button inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
             >
               <span>
                 {authLoading
@@ -363,7 +363,7 @@ export const OperatorAuthGate: React.FC<OperatorAuthGateProps> = ({
             <button
               type="submit"
               disabled={authLoading}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-sky-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="brand-button inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
             >
               <span>{verifyButtonText}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

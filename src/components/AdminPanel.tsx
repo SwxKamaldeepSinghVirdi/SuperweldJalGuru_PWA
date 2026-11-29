@@ -220,7 +220,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
   if (!token) {
     return (
       <section className="mx-auto max-w-md px-4 py-16 sm:py-24">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8">
+        <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm sm:p-8 dark:border-sky-900/60 dark:bg-slate-900">
           <div className="flex items-center gap-2.5 text-sky-700 dark:text-sky-400">
             <Lock className="h-5 w-5" aria-hidden="true" />
             <span className="text-xs font-semibold">Superweld Staff Access</span>
@@ -260,7 +260,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-60 cursor-pointer"
+              className="brand-button w-full px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               {authLoading
                 ? 'Verifying...'
@@ -580,7 +580,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     updatedAt: new Date().toISOString()
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800 whitespace-nowrap shrink-0 cursor-pointer"
+                className="brand-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add Problem</span>
@@ -614,7 +614,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     updatedAt: new Date().toISOString()
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800 whitespace-nowrap shrink-0 cursor-pointer"
+                className="brand-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add Product</span>
@@ -746,7 +746,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     </button>
                     <button
                       type="submit"
-                      className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 cursor-pointer"
+                      className="brand-button px-4 py-2 text-xs font-semibold"
                     >
                       Save & Publish
                     </button>
@@ -776,7 +776,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                       <button
                         type="button"
                         onClick={() => setEditingProblem(p)}
-                        className="rounded-lg bg-slate-900 dark:bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        className="brand-button px-3 py-1.5 text-xs font-semibold"
                       >
                         Edit
                       </button>
@@ -927,7 +927,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     </button>
                     <button
                       type="submit"
-                      className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 cursor-pointer"
+                      className="brand-button px-4 py-2 text-xs font-semibold"
                     >
                       Save Product
                     </button>
@@ -958,7 +958,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                       <button
                         type="button"
                         onClick={() => setEditingProduct(pr)}
-                        className="rounded-lg bg-slate-900 dark:bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        className="brand-button px-3 py-1.5 text-xs font-semibold"
                       >
                         Edit
                       </button>
@@ -985,7 +985,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                       summary: { en: '', hi: '' },
                       panels: [
                         { speaker: { en: 'Operator', hi: 'ऑपरेटर' }, caption: { en: '', hi: '' }, tip: { en: '', hi: '' } },
-                        { speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' }, caption: { en: '', hi: '' }, tip: { en: '', hi: '' } },
+                        { speaker: { en: 'JalGuru Advisor', hi: 'जलगुरु सलाहकार' }, caption: { en: '', hi: '' }, tip: { en: '', hi: '' } },
                         { speaker: { en: 'Safety Rule', hi: 'सुरक्षा नियम' }, caption: { en: '', hi: '' }, tip: { en: '', hi: '' } },
                         { speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' }, caption: { en: '', hi: '' }, tip: { en: '', hi: '' } }
                       ],
@@ -994,7 +994,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                       updatedAt: new Date().toISOString()
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="brand-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Comic Episode</span>
@@ -1229,7 +1229,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     >
                       Cancel
                     </button>
-                    <button type="submit" className="rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 cursor-pointer">
+                    <button type="submit" className="brand-button px-4 py-2 text-xs font-semibold">
                       Save Comic
                     </button>
                   </div>
@@ -1257,7 +1257,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                       <button
                         type="button"
                         onClick={() => setEditingComic(c)}
-                        className="rounded-lg bg-slate-900 dark:bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        className="brand-button px-3 py-1.5 text-xs font-semibold"
                       >
                         Edit
                       </button>

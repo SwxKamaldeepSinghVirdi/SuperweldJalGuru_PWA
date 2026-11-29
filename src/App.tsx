@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Mail, Moon, Phone, ShieldCheck, Sun } from 'lucide-react';
-import jalguruLogo from './assets/images/jalguru-logo.jpg';
+import { ArrowLeft, Mail, Phone, ShieldCheck } from 'lucide-react';
+import superweldWordmark from './assets/images/superweld-wordmark.png';
 import { SEED_KNOWLEDGE_BASE } from './data/seedKnowledgeBase';
 import { AdminPanel } from './components/AdminPanel';
 import { ComicStripSection } from './components/ComicStripSection';
+import type { IntakeMode } from './components/AskJalGuruSection';
+import { DisplayControls } from './components/DisplayControls';
 import { LandingHero } from './components/LandingHero';
 import { CommonProblemsShowcase, LandingConversionSection } from './components/LandingSections';
 import { Navbar, type ActiveSection } from './components/Navbar';
@@ -28,7 +30,9 @@ function resolveInitialView(): PageView {
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
+  const [intakeMode, setIntakeMode] = useState<IntakeMode>();
   const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [activeAnchor, setActiveAnchor] = useState(() => window.location.hash.slice(1));
   const [activeView, setActiveView] = useState<PageView>(resolveInitialView);
 
   const [kb, setKb] = useState<KnowledgeBasePayload>(() => ({
@@ -85,59 +89,55 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (darkMode) root.classList.add('dark');
-    else root.classList.remove('dark');
-  }, [darkMode]);
+    root.classList.toggle('dark', darkMode);
+    root.lang = language;
+  }, [darkMode, language]);
 
   useEffect(() => {
     function handlePopState() {
+      setActiveAnchor(window.location.hash.slice(1));
+      setIntakeMode(undefined);
       setActiveView(resolveInitialView());
     }
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  function navigateToView(view: PageView, scrollTargetId?: string) {
-    setActiveView(view);
-    if (typeof window !== 'undefined') {
-      const targetPath = view === 'doctor' ? '/plant-doctor' : view === 'admin' ? '/admin' : '/';
-      if (window.location.pathname !== targetPath || window.location.search) {
-        window.history.pushState({}, '', targetPath);
-      }
+  useEffect(() => {
+    if (activeView === 'landing' && activeAnchor) {
+      document.getElementById(activeAnchor)?.scrollIntoView({ block: 'start' });
     }
-    if (scrollTargetId) {
-      setTimeout(() => {
-        const el = document.getElementById(scrollTargetId);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeView, activeAnchor]);
+
+  function navigateToView(view: PageView, anchor = '', mode?: IntakeMode) {
+    setIntakeMode(mode);
+    setActiveView(view);
+    setActiveAnchor(anchor);
+    const pathname = view === 'doctor' ? '/plant-doctor' : view === 'admin' ? '/admin' : '/';
+    const target = anchor ? `${pathname}#${anchor}` : pathname;
+    if (window.location.pathname + window.location.search + window.location.hash !== target) {
+      window.history.pushState({}, '', target);
+    }
+    if (anchor && activeView === 'landing' && activeAnchor === anchor) {
+      document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+    } else if (!anchor) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }
 
   function handleNavigate(target: ActiveSection) {
-    if (target === 'admin') {
-      navigateToView(activeView === 'admin' ? 'landing' : 'admin');
-      return;
-    }
-    if (target === 'doctor') {
-      navigateToView('doctor');
-      return;
-    }
-    if (target === 'home') {
-      navigateToView('landing');
-      return;
-    }
-    if (target === 'comics') {
-      navigateToView('landing', 'comics');
-      return;
-    }
-    if (target === 'products') {
-      navigateToView('landing', 'products');
-      return;
-    }
-    if (target === 'symptoms') {
-      navigateToView('landing', 'symptoms');
+    switch (target) {
+      case 'admin':
+        navigateToView(activeView === 'admin' ? 'landing' : 'admin');
+        break;
+      case 'doctor':
+        if (activeView !== 'doctor') navigateToView('landing', 'ask-jalguru');
+        break;
+      case 'home':
+        navigateToView('landing');
+        break;
+      default:
+        navigateToView('landing', target);
     }
   }
 
@@ -154,7 +154,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <Navbar language={language} activeView={activeView} onNavigate={handleNavigate} />
+      <Navbar language={language} activeView={activeView} activeAnchor={activeAnchor} onNavigate={handleNavigate} />
 
       <main className="flex-1">
         {activeView === 'admin' ? (
@@ -170,53 +170,22 @@ export default function App() {
                   className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-400 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{language === 'hi' ? 'मुख्य पेज पर वापस जाएं' : 'Back to Landing Overview'}</span>
+                  <span>{language === 'hi' ? 'मुख्य पेज पर वापस जाएं' : 'Back to home'}</span>
                 </button>
 
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1 rounded-lg bg-slate-200/70 dark:bg-slate-900 p-1" role="group" aria-label="Language selection">
-                    <button
-                      type="button"
-                      onClick={() => setLanguage('en')}
-                      aria-pressed={language === 'en'}
-                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        language === 'en'
-                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      English
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLanguage('hi')}
-                      aria-pressed={language === 'hi'}
-                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        language === 'hi'
-                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      हिन्दी
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setDarkMode((d) => !d)}
-                    aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {darkMode ? <Sun className="h-3.5 w-3.5" aria-hidden="true" /> : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
-                    <span>{darkMode ? 'Light' : 'Dark'}</span>
-                  </button>
-                </div>
+                <DisplayControls
+                  language={language}
+                  darkMode={darkMode}
+                  onToggleLanguage={setLanguage}
+                  onToggleTheme={() => setDarkMode((value) => !value)}
+                />
               </div>
             </div>
 
             <PlantDoctor
               problems={kb.problems}
               language={language}
+              intakeMode={intakeMode}
               preselectedProblemId={preselectedProblemId}
               preselectedPlantType={preselectedPlantType}
               userToken={userToken}
@@ -234,11 +203,9 @@ export default function App() {
               darkMode={darkMode}
               onToggleLanguage={setLanguage}
               onToggleTheme={() => setDarkMode((d) => !d)}
-              onStartDiagnosis={() => navigateToView('doctor')}
-              onJumpToComics={() => {
-                const el = document.getElementById('comics');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
+              onStartDiagnosis={(mode) => navigateToView('doctor', '', mode)}
+              onShowIntake={() => navigateToView('landing', 'ask-jalguru')}
+              onJumpToComics={() => navigateToView('landing', 'comics')}
             />
 
             <CommonProblemsShowcase
@@ -276,12 +243,12 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-10">
+      <footer className="border-t border-sky-100 bg-sky-50/60 py-10 dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div>
             <img
-              src={jalguruLogo}
-              alt="JalGuru — Wastewater Science & Technology by Superweld"
+              src={superweldWordmark}
+              alt="Superweld Eco-Solutions"
               className="h-9 w-auto object-contain dark:rounded-lg dark:bg-white dark:px-2 dark:py-0.5"
             />
             <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">

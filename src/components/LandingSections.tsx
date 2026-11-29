@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,6 +26,8 @@ import {
   getRecommendedProductsForProblem,
   type ProblemCategoryFilter
 } from '../lib/diagnostics';
+import jalguruAvatar from '../assets/images/jalguru-avatar.webp';
+import superweldWordmark from '../assets/images/superweld-wordmark.png';
 import type { Language, PlantType, ProblemItem, ProductItem } from '../types/jalguru';
 
 interface CommonProblemsShowcaseProps {
@@ -79,6 +81,12 @@ const GROUP_LABELS: Record<
   compliance: { en: 'NH3 / BOD / Shock', hi: 'NH3 / BOD / शॉक' }
 };
 
+const CATEGORY_COLORS: Record<Exclude<ProblemCategoryFilter, 'all'>, string> = {
+  odor_foam: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
+  settling: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+  compliance: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+};
+
 function getFaultIcon(prob: ProblemItem) {
   const hay = `${prob.id} ${prob.slug}`.toLowerCase();
   if (/smell|black/.test(hay)) return Wind;
@@ -95,7 +103,7 @@ const TARGET_ENVELOPES: Record<
   Array<{ label: { en: string; hi: string }; value: { en: string; hi: string }; accent?: boolean }>
 > = {
   odor_foam: [
-    { label: { en: 'Target DO', hi: 'लक्ष्य DO' }, value: { en: '>= 2.0 mg/L', hi: '>= 2.0 mg/L' } },
+    { label: { en: 'Target DO', hi: 'लक्ष्य DO' }, value: { en: '≥ 2.0 mg/L', hi: '≥ 2.0 mg/L' } },
     { label: { en: 'Operating pH', hi: 'टैंक pH' }, value: { en: '6.8 – 8.0', hi: '6.8 – 8.0' } },
     { label: { en: 'Recovery Window', hi: 'सुधार समय' }, value: { en: '48 – 72 hrs', hi: '48 – 72 घंटे' }, accent: true }
   ],
@@ -106,7 +114,7 @@ const TARGET_ENVELOPES: Record<
   ],
   compliance: [
     { label: { en: 'Outlet NH3-N', hi: 'आउटलेट NH3-N' }, value: { en: '< 5.0 mg/L', hi: '< 5.0 mg/L' } },
-    { label: { en: 'Target DO', hi: 'लक्ष्य DO' }, value: { en: '>= 2.5 mg/L', hi: '>= 2.5 mg/L' } },
+    { label: { en: 'Target DO', hi: 'लक्ष्य DO' }, value: { en: '≥ 2.5 mg/L', hi: '≥ 2.5 mg/L' } },
     { label: { en: 'Compliance Horizon', hi: 'मानक समय' }, value: { en: '5 – 7 days', hi: '5 – 7 दिन' }, accent: true }
   ]
 };
@@ -119,6 +127,7 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
 }) => {
   const [groupFilter, setGroupFilter] = useState<ProblemCategoryFilter>('all');
   const [selectedProblemId, setSelectedProblemId] = useState<string>('');
+  const detailRef = useRef<HTMLElement>(null);
   const [previewVolumeKL, setPreviewVolumeKL] = useState<number>(100);
 
   const visibleProblems = filterProblemsByCategory(problems, groupFilter);
@@ -140,37 +149,42 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
     setSelectedProblemId(visibleProblems[nextIdx].id);
   }
 
+  function selectSymptom(problemId: string) {
+    setSelectedProblemId(problemId);
+    if (window.matchMedia('(width < 64rem)').matches) {
+      requestAnimationFrame(() => {
+        detailRef.current?.focus({ preventScroll: true });
+        detailRef.current?.scrollIntoView({ block: 'start' });
+      });
+    }
+  }
+
   return (
     <section
       id="symptoms"
-      className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-14 sm:py-16"
+      aria-labelledby="symptoms-title"
+      className="scroll-mt-[var(--navbar-height)] border-t border-sky-100 bg-sky-50/60 py-14 sm:py-16 dark:border-sky-900/60 dark:bg-slate-900"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header + Category Switcher */}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2.5 text-xs font-semibold text-sky-700 dark:text-sky-400">
-              <span className="h-px w-6 bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-              <span>
-                {language === 'hi' ? '02. आम जैविक समस्याएं' : '02. Common Biological Faults We Diagnose'}
-              </span>
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex max-w-xl items-start gap-4">
+            <img src={jalguruAvatar} alt="" width={64} height={64} loading="lazy" className="size-14 shrink-0 rounded-full object-cover ring-4 ring-white sm:size-16 dark:ring-sky-900/60" />
+            <div>
+              <h2 id="symptoms-title" className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
+                {language === 'hi' ? 'आपके प्लांट में क्या दिख रहा है?' : 'What are you seeing at your plant?'}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-700 sm:text-base dark:text-slate-300">
+                {language === 'hi'
+                  ? 'कोई लक्षण चुनें। जलगुरु संभावित कारण और आज की ज़रूरी जाँच बताएगा।'
+                  : 'Choose a symptom. JalGuru will show you what might be causing it and what to check today.'}
+              </p>
             </div>
-            <h2 className="mt-2.5 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
-              {language === 'hi'
-                ? 'लक्षण चुनें — कारण, आज के चेक और सुपरवेल्ड उपचार देखें'
-                : 'Select an upset condition to inspect root causes & launch troubleshooting'}
-            </h2>
-            <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              {language === 'hi'
-                ? 'घरेलू STP, कमर्शियल बिल्डिंग और इंडस्ट्रियल ETP में आने वाली सभी 11 प्रमुख जैविक समस्याएं और उनके प्राथमिक कारण।'
-                : 'Click any biological upset below to inspect why it occurs, run today’s site checks, or open it directly inside Plant Doctor.'}
-            </p>
           </div>
 
           <div
-            className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 self-start"
+            className="flex flex-wrap items-center gap-1 rounded-2xl bg-white p-1 dark:bg-slate-950"
             role="group"
-            aria-label="Filter biological faults by category"
+            aria-label={language === 'hi' ? 'लक्षणों की श्रेणी चुनें' : 'Filter symptoms by category'}
           >
             {(
               [
@@ -187,9 +201,9 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setGroupFilter(tab.id)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`rounded-full px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                      ? tab.id === 'all' ? 'bg-sky-800 text-white dark:bg-sky-200 dark:text-sky-950' : CATEGORY_COLORS[tab.id]
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -204,11 +218,11 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
         {activeProblem && (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
             {/* Left 5 Columns: Condition Directory with Stepper */}
-            <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 px-4 py-3 text-xs">
+            <div className="lg:col-span-5 overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm dark:border-sky-900/60 dark:bg-slate-950">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-sky-50/70 px-4 py-3 text-sm dark:bg-sky-950/40">
                 <div className="min-w-0">
                   <span className="font-semibold text-slate-900 dark:text-white">
-                    {language === 'hi' ? 'जैविक लक्षण सूची' : 'Biological Upset Directory'}
+                    {language === 'hi' ? 'जैविक लक्षण सूची' : 'Plant symptoms'}
                   </span>
                   <span className="mx-1.5 text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
                   <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
@@ -216,8 +230,8 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                     {language === 'hi'
                       ? 'समस्याएं'
                       : visibleProblems.length === 1
-                      ? 'condition'
-                      : 'conditions'}
+                      ? 'symptom'
+                      : 'symptoms'}
                   </span>
                 </div>
 
@@ -247,37 +261,31 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
               </div>
 
               <div className="divide-y divide-slate-200 dark:divide-slate-800">
-                {visibleProblems.map((prob, idx) => {
+                {visibleProblems.map((prob) => {
                   const isSelected = prob.id === activeProblem.id;
                   const FaultIcon = getFaultIcon(prob);
-                  const categoryLabel = GROUP_LABELS[getProblemCategoryGroup(prob)][language];
-                  const numLabel = String(idx + 1).padStart(2, '0');
+                  const category = getProblemCategoryGroup(prob);
+                  const categoryLabel = GROUP_LABELS[category][language];
 
                   return (
                     <button
                       key={prob.id}
                       type="button"
                       aria-pressed={isSelected}
-                      onClick={() => setSelectedProblemId(prob.id)}
+                      onClick={() => selectSymptom(prob.id)}
                       className={`w-full px-4 py-3 text-left transition-colors duration-150 cursor-pointer flex items-center gap-3 ${
                         isSelected
-                          ? 'bg-sky-50/80 dark:bg-slate-800/80'
+                          ? 'bg-sky-50 ring-1 ring-inset ring-sky-200 dark:bg-sky-950/45 dark:ring-sky-800'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                       }`}
                     >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-[11px] font-mono-tabular font-semibold transition-colors ${
-                          isSelected
-                            ? 'border-sky-600 bg-sky-700 text-white dark:border-sky-500 dark:bg-sky-600'
-                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {numLabel}
+                      <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${CATEGORY_COLORS[category]}`}>
+                        <FaultIcon className="size-4" aria-hidden="true" />
                       </span>
 
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`text-sm font-semibold truncate ${
+                          className={`text-sm font-semibold ${
                             isSelected
                               ? 'text-slate-950 dark:text-white'
                               : 'text-slate-800 dark:text-slate-200'
@@ -299,14 +307,7 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                         </p>
                       </div>
 
-                      <FaultIcon
-                        className={`h-4 w-4 shrink-0 ${
-                          isSelected
-                            ? 'text-sky-700 dark:text-sky-400'
-                            : 'text-slate-400 dark:text-slate-500'
-                        }`}
-                        aria-hidden="true"
-                      />
+                      <ChevronRight className={`size-4 shrink-0 ${isSelected ? 'text-sky-700 dark:text-sky-300' : 'text-slate-500'}`} aria-hidden="true" />
                     </button>
                   );
                 })}
@@ -315,28 +316,19 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
 
             {/* Right 7 Columns: Active Biological Fault Dossier */}
             <article
-              aria-live="polite"
-              className="lg:col-span-7 lg:sticky lg:top-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden divide-y divide-slate-200 dark:divide-slate-800"
+              ref={detailRef}
+              tabIndex={-1}
+              aria-labelledby="selected-symptom-title"
+              className="scroll-mt-[calc(var(--navbar-height)+0.75rem)] overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm lg:sticky lg:top-[calc(var(--navbar-height)+0.75rem)] lg:col-span-7 dark:border-sky-900/60 dark:bg-slate-950"
             >
               {/* Dossier Header */}
               <div className="p-6 sm:p-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-400">
-                        {language === 'hi' ? 'लक्षण' : 'Condition'}{' '}
-                        {String(activeIndex + 1).padStart(2, '0')}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{GROUP_LABELS[activeCategoryGroup][language]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {activeProblem.likelyCauses[language].length}{' '}
-                        {language === 'hi' ? 'संभावित कारण' : 'Likely Causes'}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${CATEGORY_COLORS[activeCategoryGroup]}`}>
+                      {GROUP_LABELS[activeCategoryGroup][language]}
+                    </span>
+                    <h3 id="selected-symptom-title" aria-live="polite" className="mt-2 text-2xl font-bold leading-snug text-slate-950 dark:text-white">
                       {activeProblem.name[language]}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -347,10 +339,10 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectProblem(activeProblem.id)}
-                    className="inline-flex items-center gap-2 self-start rounded-lg bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="brand-button inline-flex items-center gap-2 self-start px-4 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
                   >
                     <span>
-                      {language === 'hi' ? 'प्लांट डॉक्टर में जांचें' : 'Diagnose in Plant Doctor'}
+                      {language === 'hi' ? 'जलगुरु से निदान पूछें' : 'Diagnose with JalGuru'}
                     </span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -358,14 +350,14 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
               </div>
 
               {/* Target Process Recovery Envelope */}
-              <dl className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+              <dl className="grid grid-cols-3 divide-x divide-sky-100 bg-sky-50/80 dark:divide-sky-900/60 dark:bg-sky-950/50">
                 {targetSpecs.map((spec, sIdx) => (
                   <div key={sIdx} className="px-4 py-3 sm:px-6">
-                    <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <dt className="text-xs font-medium text-slate-600 dark:text-slate-300">
                       {spec.label[language]}
                     </dt>
                     <dd
-                      className={`mt-0.5 font-mono-tabular text-xs sm:text-sm font-bold truncate ${
+                      className={`mt-0.5 font-mono-tabular text-xs sm:text-sm font-bold ${
                         spec.accent
                           ? 'text-sky-700 dark:text-sky-400'
                           : 'text-slate-900 dark:text-white'
@@ -377,70 +369,78 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                 ))}
               </dl>
 
-              {/* Biological Mechanism */}
-              <div className="px-6 py-5 sm:px-7">
-                <p className="font-mono-tabular text-[11px] font-semibold text-sky-700 dark:text-sky-400">
-                  {language === 'hi' ? 'जैविक कारण · यह समस्या क्यों होती है' : 'BIOLOGICAL MECHANISM · WHY IT HAPPENS'}
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                  {activeProblem.whyItHappens[language]}
-                </p>
-              </div>
-
-              {/* Two-Column Split: Likely Root Causes & Checks to Run Today */}
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800">
-                <div className="p-5 sm:p-6">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {language === 'hi' ? 'प्रमुख संभावित कारण' : 'Likely Root Causes'}
-                  </p>
-                  <ol className="mt-3 space-y-2.5">
-                    {activeProblem.likelyCauses[language].map((cause, cIdx) => (
-                      <li key={cIdx} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                        <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-400 shrink-0">
-                          {String(cIdx + 1).padStart(2, '0')}
-                        </span>
-                        <span>{cause}</span>
-                      </li>
-                    ))}
-                  </ol>
+              <div className="space-y-4 p-4 sm:p-6">
+                <div className="flex items-start gap-3 rounded-2xl bg-sky-50 p-4 dark:bg-sky-950/50">
+                  <img src={jalguruAvatar} alt="" width={36} height={36} loading="lazy" className="size-9 shrink-0 rounded-full object-cover" />
+                  <div>
+                    <h4 className="text-sm font-bold text-sky-900 dark:text-sky-100">
+                      {language === 'hi' ? 'जलगुरु बताते हैं कि ऐसा क्यों होता है' : 'JalGuru explains why it happens'}
+                    </h4>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                      {activeProblem.whyItHappens[language]}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="p-5 sm:p-6">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {language === 'hi' ? 'आज साइट पर करने योग्य जांच' : 'Checks to Run Today'}
-                  </p>
-                  <ul className="mt-3 space-y-2.5">
-                    {activeProblem.checksToday[language].map((check, kIdx) => (
-                      <li key={kIdx} className="flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                        <CheckCircle2
-                          className="mt-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{check}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="rounded-2xl bg-amber-50 p-4 dark:bg-amber-950/45">
+                    <h4 className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-100">
+                      <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                      {language === 'hi' ? 'प्रमुख संभावित कारण' : 'Likely causes'}
+                    </h4>
+                    <ol className="mt-3 space-y-2.5">
+                      {activeProblem.likelyCauses[language].map((cause, cIdx) => (
+                        <li key={cIdx} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                          <span className="font-mono-tabular font-semibold text-amber-800 dark:text-amber-200 shrink-0">
+                            {String(cIdx + 1).padStart(2, '0')}
+                          </span>
+                          <span>{cause}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className="rounded-2xl bg-emerald-50 p-4 dark:bg-emerald-950/45">
+                    <h4 className="flex items-center gap-2 text-sm font-bold text-emerald-900 dark:text-emerald-100">
+                      <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                      {language === 'hi' ? 'आज साइट पर करने योग्य जाँच' : 'Checks to run today'}
+                    </h4>
+                    <ul className="mt-3 space-y-2.5">
+                      {activeProblem.checksToday[language].map((check, kIdx) => (
+                        <li key={kIdx} className="flex items-start gap-2 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                          <CheckCircle2
+                            className="mt-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{check}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
 
               {/* Priority Superweld Formulations with Live Tank Volume Preview */}
-              <div className="bg-slate-50/80 dark:bg-slate-950/70">
+              <div className="border-t border-sky-100 bg-sky-50/60 dark:border-sky-900/60 dark:bg-sky-950/30">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 sm:px-6">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">
-                      {language === 'hi'
-                        ? 'सुझाए गए सुपरवेल्ड जैविक उत्पाद'
-                        : 'Recommended Superweld Formulations'}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {language === 'hi'
-                        ? 'टैंक क्षमता के अनुसार अनुमानित दैनिक डोज देखें'
-                        : 'Preview daily tank dosage by aeration capacity'}
-                    </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <img src={superweldWordmark} alt="Superweld Eco-Solutions" width={231} height={63} loading="lazy" className="h-7 w-auto dark:rounded-md dark:bg-white dark:px-1" />
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {language === 'hi'
+                          ? 'सुझाए गए सुपरवेल्ड जैविक उत्पाद'
+                          : 'Recommended formulations'}
+                      </h4>
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {language === 'hi'
+                          ? 'टैंक क्षमता के अनुसार अनुमानित दैनिक डोज देखें'
+                          : 'Preview daily tank dosage by aeration capacity'}
+                      </p>
+                    </div>
                   </div>
 
                   <div
-                    className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 shrink-0"
+                    className="flex items-center gap-1 rounded-full bg-white p-1 dark:bg-slate-900 shrink-0"
                     role="group"
                     aria-label="Preview tank volume KL"
                   >
@@ -452,9 +452,9 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                           type="button"
                           onClick={() => setPreviewVolumeKL(vol)}
                           aria-pressed={activeVol}
-                          className={`rounded-md px-2 py-1 font-mono-tabular text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          className={`rounded-full px-2 py-1 font-mono-tabular text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             activeVol
-                              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                              ? 'bg-sky-800 text-white dark:bg-sky-200 dark:text-sky-950'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
@@ -474,11 +474,11 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                             <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-400">
                               {rec.priority === 1
                                 ? language === 'hi'
-                                  ? '01 · प्राथमिक उपचार'
-                                  : '01 · Primary Cure'
+                                  ? 'प्राथमिक उपचार'
+                                  : 'Primary formulation'
                                 : language === 'hi'
-                                ? '02 · सहायक उपचार'
-                                : '02 · Support Formulation'}
+                                ? 'सहायक उपचार'
+                                : 'Support formulation'}
                             </span>
                             <span className="font-mono-tabular text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                               {rec.product.dosingRule.minPerKL}–{rec.product.dosingRule.maxPerKL}{' '}
@@ -509,8 +509,8 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
           </div>
         )}
 
-        {/* Who JALGURU Serves strip */}
-        <div className="mt-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        {/* Who JalGuru Serves strip */}
+        <div className="mt-10 overflow-hidden rounded-3xl border border-sky-100 bg-white dark:border-sky-900/60 dark:bg-slate-950">
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 px-6 py-3.5">
             <p className="text-xs font-semibold text-sky-700 dark:text-sky-400">
               {language === 'hi' ? 'साइट टीमों के लिए निर्मित' : 'Built for Site Operations & Technical Teams'}
@@ -520,10 +520,10 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800">
-            {ROLE_NEEDS.map((item, idx) => {
+            {ROLE_NEEDS.map((item) => {
               const RoleIcon = item.icon;
               return (
-                <div key={idx} className="p-6 flex flex-col justify-between">
+                <div key={item.defaultPlant} className="p-6 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
@@ -532,9 +532,6 @@ export const CommonProblemsShowcase: React.FC<CommonProblemsShowcaseProps> = ({
                           {item.role[language]}
                         </h3>
                       </div>
-                      <span className="font-mono-tabular text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                        0{idx + 1}
-                      </span>
                     </div>
                     <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                       {item.typicalIssues[language]}
@@ -566,7 +563,7 @@ interface LandingConversionSectionProps {
 const FAQS: Array<{ q: { en: string; hi: string }; a: { en: string; hi: string } }> = [
   {
     q: {
-      en: 'Can operators use JALGURU in Hindi or Hinglish by speaking?',
+      en: 'Can operators use JalGuru in Hindi or Hinglish by speaking?',
       hi: 'क्या प्लांट ऑपरेटर हिंदी या हिंग्लिश में बोलकर समस्या बता सकते हैं?'
     },
     a: {
@@ -586,7 +583,7 @@ const FAQS: Array<{ q: { en: string; hi: string }; a: { en: string; hi: string }
   },
   {
     q: {
-      en: 'Why is mobile number verification required before opening Plant Doctor?',
+      en: 'Why is mobile number verification required to use Ask JalGuru?',
       hi: 'प्लांट डॉक्टर उपयोग करने के लिए मोबाइल नंबर सत्यापन क्यों ज़रूरी है?'
     },
     a: {
@@ -605,7 +602,7 @@ export const LandingConversionSection: React.FC<LandingConversionSectionProps> =
   return (
     <section
       id="impact"
-      className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 py-16 sm:py-20"
+      className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-14 sm:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
         {/* Field Outcomes & Safety Standards */}
@@ -736,7 +733,7 @@ export const LandingConversionSection: React.FC<LandingConversionSectionProps> =
             <p className="mt-2 text-sm text-slate-300">
               {language === 'hi'
                 ? 'प्लांट डॉक्टर पेज पर जाएं, मोबाइल OTP (1234) से साइन-अप करें और तुरंत रिपोर्ट पाएं।'
-                : 'Open the dedicated Wastewater Plant Doctor tool or message Sanjay Bahl directly on WhatsApp.'}
+                : 'Ask JalGuru for treatment guidance or message Sanjay Bahl directly on WhatsApp.'}
             </p>
           </div>
 
@@ -744,9 +741,9 @@ export const LandingConversionSection: React.FC<LandingConversionSectionProps> =
             <button
               type="button"
               onClick={onStartDiagnosis}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-sky-500 whitespace-nowrap shrink-0 cursor-pointer"
+              className="brand-button inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
             >
-              <span>{language === 'hi' ? 'प्लांट डॉक्टर खोलें' : 'Open Plant Doctor'}</span>
+              <span>{language === 'hi' ? 'प्लांट डॉक्टर खोलें' : 'Ask JalGuru'}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <a

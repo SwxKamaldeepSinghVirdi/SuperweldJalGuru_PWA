@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
+  ClipboardList,
   Camera,
   Check,
   Droplets,
@@ -14,7 +15,6 @@ import {
   Loader2,
   LogOut,
   MessageSquare,
-  Mic,
   Phone,
   RotateCcw,
   Send,
@@ -22,8 +22,8 @@ import {
   SlidersHorizontal,
   Sparkles,
   Square,
+  Target,
   Trash2,
-  UploadCloud,
   UserCheck,
   Volume2,
   VolumeX,
@@ -34,7 +34,9 @@ import {
   evaluateSafetyWarnings,
   validateLeadForm
 } from '../lib/diagnostics';
+import { INTAKE_OPTIONS, type IntakeMode } from './AskJalGuruSection';
 import { OperatorAuthGate } from './OperatorAuthGate';
+import jalguruAvatar from '../assets/images/jalguru-avatar.webp';
 import demoClarifierImg from '../assets/images/sludge_clarifier_reference_1795850514868.jpg';
 import demoAerationImg from '../assets/images/healthy_aeration_tank_1795850513323.jpg';
 import type {
@@ -50,6 +52,7 @@ import type {
 interface PlantDoctorProps {
   problems: ProblemItem[];
   language: Language;
+  intakeMode?: IntakeMode;
   preselectedProblemId?: string | null;
   preselectedPlantType?: PlantType | null;
   userToken: string | null;
@@ -60,6 +63,13 @@ interface PlantDoctorProps {
   onClearAuthError?: () => void;
   onLeadSubmitted?: () => void;
 }
+
+const INTAKE_TARGETS: Record<IntakeMode, string> = {
+  voice: 'plant-voice-button',
+  text: 'problem-description',
+  photos: 'plant-photo-upload',
+  plant: 'tank-volume-input'
+};
 
 const PLANT_TYPES: Array<{
   id: PlantType;
@@ -138,6 +148,7 @@ const READING_DOT_CLASSES: Record<ReadingStatus, string> = {
 export const PlantDoctor: React.FC<PlantDoctorProps> = ({
   problems,
   language,
+  intakeMode,
   preselectedProblemId,
   preselectedPlantType,
   userToken,
@@ -148,6 +159,17 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
   onClearAuthError,
   onLeadSubmitted
 }) => {
+  const [voiceOption, textOption, photoOption, plantOption] = INTAKE_OPTIONS;
+  const selectedIntake = INTAKE_OPTIONS.find((option) => option.mode === intakeMode);
+  const operatorVerified = Boolean(userToken && currentUser);
+
+  useEffect(() => {
+    if (!intakeMode || !operatorVerified) return;
+    const target = document.getElementById(INTAKE_TARGETS[intakeMode]);
+    target?.focus({ preventScroll: true });
+    (intakeMode === 'photos' ? target?.closest('label') : target)?.scrollIntoView({ block: 'center' });
+  }, [intakeMode, operatorVerified]);
+
   const [plantType, setPlantType] = useState<PlantType>('commercial_stp');
   const [tankVolumeKL, setTankVolumeKL] = useState<number>(100);
   const [flowKLD, setFlowKLD] = useState<string>('');
@@ -660,142 +682,43 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
   return (
     <section id="plant-doctor" className="bg-slate-50 dark:bg-slate-950 py-10 sm:py-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Top Scientific Header & Calibration Strip */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end border-b border-slate-200 dark:border-slate-800 pb-8">
-          <div className="lg:col-span-7">
-            <div className="flex items-center gap-2.5 text-xs font-semibold text-sky-700 dark:text-sky-400">
-              <span className="h-px w-6 bg-sky-700 dark:bg-sky-400" aria-hidden="true" />
-              <span>
-                {language === 'hi'
-                  ? 'फर्स्ट-लेवल जैविक प्लांट डॉक्टर · JALGURU'
-                  : 'First-Level Biological Plant Doctor · JALGURU'}
-              </span>
-            </div>
-            <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
-              {language === 'hi'
-                ? 'बोलकर, लिखकर या फोटो अपलोड करके तुरंत निदान पाएं'
-                : 'Describe your plant issue by text, voice, photo, or checklist'}
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              {language === 'hi'
-                ? 'अंग्रेज़ी, हिंदी या हिंग्लिश में समस्या बताएं। नियम-आधारित सुरक्षा परत और सुपरवेल्ड नॉलेज बेस से सटीक उत्पाद डोज पाएं।'
-                : 'Supports English, Hindi, and Hinglish. Every report applies mandatory DO/pH safety checks and calculates exact Superweld dosing for your tank volume.'}
-            </p>
-          </div>
-
-          <div className="lg:col-span-5">
-            <dl className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-              <div className="px-4 py-3.5">
-                <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                  {language === 'hi' ? 'सुरक्षा नियम' : 'Safety Layer'}
-                </dt>
-                <dd className="mt-0.5 font-mono-tabular text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                  DO &amp; pH Gate
-                </dd>
-              </div>
-              <div className="px-4 py-3.5">
-                <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                  {language === 'hi' ? 'टैंक क्षमता' : 'Tank Volume'}
-                </dt>
-                <dd className="mt-0.5 font-mono-tabular text-xs sm:text-sm font-bold text-sky-700 dark:text-sky-400 truncate">
-                  {tankVolumeKL} KL
-                </dd>
-              </div>
-              <div className="px-4 py-3.5">
-                <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                  {language === 'hi' ? 'सत्र स्थिति' : 'Session'}
-                </dt>
-                <dd
-                  className={`mt-0.5 font-mono-tabular text-xs sm:text-sm font-bold truncate ${
-                    userToken && currentUser
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {userToken && currentUser
-                    ? language === 'hi' ? '● सत्यापित' : '● Verified'
-                    : language === 'hi' ? '○ OTP बाकी' : '○ OTP Gate'}
-                </dd>
-              </div>
-            </dl>
-          </div>
+        <div className="mx-auto max-w-xl text-center">
+          <img src={jalguruAvatar} alt="" width={83} height={86} className="mx-auto size-20 rounded-full object-cover ring-4 ring-sky-100 dark:ring-sky-900/60" />
+          <h1 className="brand-title mt-4 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl dark:text-white">
+            {language === 'hi' ? 'जलगुरु से पूछें' : 'Ask JalGuru'}
+          </h1>
+          <p className="mt-6 rounded-2xl bg-sky-100/80 px-5 py-4 text-left text-sm leading-relaxed text-slate-900 sm:text-base dark:bg-sky-950/70 dark:text-sky-100">
+            <strong>{language === 'hi' ? 'नमस्ते!' : 'Namaste!'}</strong>{' '}
+            {language === 'hi'
+              ? 'अपने प्लांट की समस्या लिखें, बोलें, फोटो भेजें या लक्षण चुनें।'
+              : 'Tell me about your wastewater treatment problem. You can type a description, record a voice message, upload photos, or select symptoms.'}
+          </p>
         </div>
 
         {!userToken || !currentUser ? (
           <div
             data-testid="plant-doctor-signup-gate"
-            className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 lg:grid-cols-12 lg:divide-x divide-y lg:divide-y-0 divide-slate-200 dark:divide-slate-800"
+            className="mx-auto mt-8 max-w-xl overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-sm dark:border-sky-900/60 dark:bg-slate-900"
           >
-            <div className="lg:col-span-5 flex flex-col justify-between bg-slate-50/70 dark:bg-slate-950/60">
-              <div className="p-6 sm:p-8">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-400">
-                    <Phone className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="font-mono-tabular text-xs font-semibold text-sky-700 dark:text-sky-400">
-                    {language === 'hi' ? 'ऑपरेटर सत्यापन' : 'OPERATOR ACCESS'}
-                  </span>
-                </div>
-
-                <h2 className="mt-5 font-display text-2xl font-bold text-slate-900 dark:text-white leading-snug">
-                  {language === 'hi'
-                    ? 'प्लांट डॉक्टर और सभी 6 कॉमिक्स खोलने के लिए मोबाइल साइन-अप करें'
-                    : 'Verify your mobile number to unlock Plant Doctor & Jalguru Comics'}
+            <div className="flex items-start gap-4 bg-sky-50 px-5 py-5 sm:px-7 dark:bg-sky-950/60">
+              <Phone className="mt-1 size-5 shrink-0 text-sky-800 dark:text-sky-300" aria-hidden="true" />
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                  {language === 'hi' ? 'मोबाइल नंबर सत्यापित करें' : 'Verify your mobile number'}
                 </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {language === 'hi'
-                    ? 'एक बार के तेज़ साइन-अप से AI फोटो जांच, हिंदी/अंग्रेज़ी वॉइस रिपोर्ट, KL डोज़ कैलकुलेटर और सभी 6 जलगुरु कॉमिक एपिसोड खुल जाते हैं।'
-                    : 'Quick one-time phone signup unlocks AI photo inspection, bilingual voice guidance, KL Superweld dosing, and all 6 comic episodes.'}
+                <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-200">
+                  {language === 'hi' ? 'फ़ॉर्म खोलने के लिए अपने मोबाइल पर भेजा गया कोड दर्ज करें।' : 'Enter the code sent to your phone to open the intake form.'}
                 </p>
-              </div>
-
-              <div className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <div className="flex items-start gap-3.5 px-6 py-4">
-                  <span className="font-mono-tabular text-xs font-semibold text-sky-700 dark:text-sky-400 pt-0.5">01</span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                      {language === 'hi' ? 'DO, pH और NH3-N सुरक्षा परत' : 'Mandatory DO, pH & NH3-N Safety Layer'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                      {language === 'hi'
-                        ? 'कल्चर डोज़िंग से पहले हर रीडिंग की स्वतः जांच।'
-                        : 'Flags critical aeration or toxicity limits before bio-augmentation.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 px-6 py-4">
-                  <span className="font-mono-tabular text-xs font-semibold text-sky-700 dark:text-sky-400 pt-0.5">02</span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                      {language === 'hi' ? 'KL आधारित सटीक सुपरवेल्ड डोज' : 'KL-Scaled Superweld Dosing Engine'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                      {language === 'hi'
-                        ? 'केवल अनुमोदित सुपरवेल्ड उत्पादों के साथ टैंक वॉल्यूम अनुसार मात्रा।'
-                        : 'Calculates daily doses exclusively from approved Superweld cultures.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 px-6 py-4">
-                  <span className="font-mono-tabular text-xs font-semibold text-sky-700 dark:text-sky-400 pt-0.5">03</span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                      {language === 'hi' ? 'सभी 6 कॉमिक्स और 1-टैप हैंड-ऑफ' : 'All 6 Comics & 1-Tap Technical Hand-Off'}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                      {language === 'hi'
-                        ? 'एक ही साइन-इन से कॉमिक सीरीज़ व WhatsApp/CRM रिपोर्ट दोनों अनलॉक।'
-                        : 'Includes full Jalguru comic library plus auto-filled WhatsApp & CRM dispatch.'}
-                    </p>
-                  </div>
-                </div>
+                {selectedIntake && (
+                  <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-sky-900 dark:text-sky-100">
+                    <span className={`rounded-lg p-1.5 ${selectedIntake.style}`}><selectedIntake.Icon className="size-4" aria-hidden="true" /></span>
+                    {language === 'hi' ? 'अगला कदम' : 'Up next'} · {selectedIntake.title[language]}
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Right 7 Columns: Shared Operator Auth Gate */}
-            <div className="lg:col-span-7 p-6 sm:p-8">
+            <div className="p-5 sm:p-7">
               <OperatorAuthGate
                 language={language}
                 idPrefix="signup"
@@ -863,11 +786,11 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                 <div className="rounded-2xl bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/10 font-mono-tabular text-[11px] font-bold text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-500/20">
-                        01
+                      <span className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md ${plantOption.style}`}>
+                        <plantOption.Icon className="size-4" aria-hidden="true" />
                       </span>
                       <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
-                        {language === 'hi' ? 'प्लांट प्रकार और टैंक क्षमता' : 'Plant Type & Tank Volume'}
+                        {plantOption.title[language]}
                       </h2>
                     </div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 font-mono-tabular text-xs font-bold text-sky-700 dark:text-sky-300 ring-1 ring-sky-600/15 dark:ring-sky-400/20 shrink-0">
@@ -1004,18 +927,19 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                         {step2Complete ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : '02'}
                       </span>
                       <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                        {language === 'hi' ? 'अपनी समस्या बोलें या लिखें' : 'Describe Problem (Text / Voice / Photo)'}
+                        {language === 'hi' ? 'अपनी समस्या बोलें या लिखें' : 'Describe your plant issue'}
                       </h2>
                     </div>
 
                     <button
                       type="button"
+                      id="plant-voice-button"
                       onClick={startVoiceRecording}
                       disabled={isTranscribing}
                       className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                         isRecording
                           ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/30 ring-4 ring-rose-500/20 animate-pulse'
-                          : 'border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:border-sky-300 dark:hover:border-sky-700 hover:bg-sky-50/50 dark:hover:bg-slate-700'
+                          : `${voiceOption.style} hover:ring-1 hover:ring-current`
                       }`}
                     >
                       {isTranscribing ? (
@@ -1023,14 +947,14 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                       ) : isRecording ? (
                         <Square className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <Mic className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                        <voiceOption.Icon className="size-4" aria-hidden="true" />
                       )}
                       <span>
                         {isTranscribing
                           ? language === 'hi' ? 'बदल रहे हैं...' : 'Transcribing...'
                           : isRecording
                           ? language === 'hi' ? 'रिकॉर्डिंग रोकें' : 'Stop Voice'
-                          : language === 'hi' ? 'बोलकर बताएं' : 'Speak (EN / HI)'}
+                          : voiceOption.title[language]}
                       </span>
                     </button>
                   </div>
@@ -1041,8 +965,9 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                     </p>
                   )}
 
-                  <label htmlFor="problem-description" className="sr-only">
-                    Problem description
+                  <label htmlFor="problem-description" className={`mt-4 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${textOption.style}`}>
+                    <textOption.Icon className="size-4" aria-hidden="true" />
+                    {textOption.title[language]}
                   </label>
                   <textarea
                     id="problem-description"
@@ -1054,7 +979,7 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                         ? 'उदाहरण: टैंक से सड़े अंडे जैसी बदबू आ रही है और ऊपर भूरा झाग जमा हो रहा है...'
                         : 'e.g., Tank mein badbu aa rahi hai and thick brown foam is overflowing into the clarifier...'
                     }
-                    className="mt-3.5 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-sky-600 focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-sky-500/20 focus:outline-none transition-colors"
+                    className="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-sky-600 focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-sky-500/20 focus:outline-none transition-colors"
                   />
 
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -1087,21 +1012,21 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                     </div>
 
                     <label
-                      className={`group flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-4 text-center transition-colors ${
+                      className={`group flex flex-col items-center justify-center rounded-xl border-2 border-dashed focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sky-700 px-4 py-4 text-center transition-colors ${
                         photos.length >= 5
                           ? 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 opacity-60 cursor-not-allowed'
-                          : 'border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40 hover:border-sky-500 dark:hover:border-sky-500 hover:bg-sky-50/40 dark:hover:bg-sky-950/20 cursor-pointer'
+                          : 'border-amber-200 bg-amber-50 hover:border-amber-500 dark:border-amber-800 dark:bg-amber-950/30 dark:hover:border-amber-500 cursor-pointer'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 ring-1 ring-slate-200 dark:ring-slate-800 group-hover:ring-sky-500/30">
-                          {photos.length > 0 ? <Camera className="h-4 w-4" aria-hidden="true" /> : <UploadCloud className="h-4 w-4" aria-hidden="true" />}
+                          <photoOption.Icon className="size-4" aria-hidden="true" />
                         </span>
                         <div className="text-left">
                           <p className="font-semibold text-slate-800 dark:text-slate-100">
                             {photos.length >= 5
                               ? language === 'hi' ? 'अधिकतम 5 फोटो जुड़ चुकी हैं' : 'Maximum 5 photos attached'
-                              : language === 'hi' ? 'फोटो चुनने के लिए क्लिक करें' : 'Click to upload tank or foam photos'}
+                              : photoOption.title[language]}
                           </p>
                           <p className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
                             {language === 'hi'
@@ -1111,6 +1036,7 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                         </div>
                       </div>
                       <input
+                        id="plant-photo-upload"
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         multiple
@@ -1360,7 +1286,7 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                     type="button"
                     disabled={diagnosingMode !== null}
                     onClick={() => runDiagnosis('ai')}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-sky-600/20 transition-all hover:from-sky-700 hover:to-cyan-700 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                    className="brand-button inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 text-sm font-bold disabled:opacity-60"
                   >
                     {diagnosingMode === 'ai' ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1370,7 +1296,7 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                     <span>
                       {diagnosingMode === 'ai'
                         ? language === 'hi' ? 'AI जांच हो रही है...' : 'Running AI Diagnosis...'
-                        : language === 'hi' ? 'AI और फोटो से जांच करें' : 'Diagnose with AI & Photos'}
+                        : language === 'hi' ? 'जलगुरु से पूछें' : 'Ask JalGuru'}
                     </span>
                     {diagnosingMode !== 'ai' && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                   </button>
@@ -1415,23 +1341,20 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
               </div>
 
               {/* RIGHT 6 COLUMNS: Diagnostic Report Dossier & Hand-Off */}
-              <div className="lg:col-span-6 lg:sticky lg:top-20">
+              <div className="lg:col-span-6 lg:sticky lg:top-[calc(var(--navbar-height)+0.75rem)]">
                 {!report ? (
                   <div className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 divide-y divide-slate-200/80 dark:divide-slate-800">
-                    <div className="bg-lab-grid p-6 sm:p-7">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 dark:bg-sky-950/70 px-3 py-1 font-mono-tabular text-[11px] font-semibold text-sky-700 dark:text-sky-300 ring-1 ring-sky-600/15 dark:ring-sky-400/20">
-                        <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse" aria-hidden="true" />
-                        {language === 'hi' ? 'निदान रिपोर्ट डोजियर' : 'DIAGNOSTIC REPORT PREVIEW'}
-                      </span>
+                    <div className="bg-sky-50 p-6 sm:p-7 dark:bg-sky-950/50" aria-live="polite">
+                      <img src={jalguruAvatar} alt="" width={44} height={44} className="size-11 rounded-full object-cover" />
                       <h2 className="mt-3 font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                        {language === 'hi'
-                          ? 'आपकी प्लांट रिपोर्ट यहाँ दिखाई देगी'
-                          : 'Your diagnostic report will appear here'}
+                        {diagnosingMode
+                          ? language === 'hi' ? 'आपकी रिपोर्ट तैयार हो रही है' : 'Preparing your report'
+                          : language === 'hi' ? 'आपकी प्लांट रिपोर्ट यहाँ दिखाई देगी' : 'Your diagnostic report will appear here'}
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                         {language === 'hi'
-                          ? 'बाईं ओर कम से कम एक लक्षण चुनें या अपनी समस्या बोलें/लिखें, फिर "AI और फोटो से जांच करें" या "तुरंत नियम-आधारित जांच" दबाएं।'
-                          : 'Select at least one symptom or describe your plant condition in English, Hindi, or Hinglish on the left, then run AI Diagnosis or Instant Rule Check.'}
+                          ? 'बाईं ओर कम से कम एक लक्षण चुनें या अपनी समस्या बोलें/लिखें, फिर "जलगुरु से पूछें" या "तुरंत नियम-आधारित जांच" दबाएं।'
+                          : 'Describe your issue or choose a symptom, then select Ask JalGuru or Instant Rule Check.'}
                       </p>
 
                       {/* Input Readiness Pills */}
@@ -1539,11 +1462,20 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.25 }}
                     data-testid="diagnosis-report"
-                    className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 divide-y divide-slate-200 dark:divide-slate-800"
+                    className="overflow-hidden rounded-3xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 divide-y divide-slate-200 dark:divide-slate-800"
                   >
                     {/* Report Header & Read Aloud */}
                     <div className="p-5 sm:p-7">
-                      <div className="flex flex-wrap items-start justify-between gap-4">
+                      <h2 className="brand-title text-center text-2xl font-bold text-slate-950 dark:text-white">
+                        {language === 'hi' ? 'जलगुरु का समाधान' : 'JalGuru – Solution'}
+                      </h2>
+                      <div className="my-5 flex items-center gap-3">
+                        <img src={jalguruAvatar} width={48} height={48} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+                        <p className="rounded-2xl bg-sky-100/80 px-4 py-3 text-sm font-semibold text-slate-900 dark:bg-sky-950/70 dark:text-sky-100">
+                          {language === 'hi' ? 'यह रहा मेरा निदान और सुझाए गए कदम।' : 'Here is my diagnosis and recommended action.'}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-sky-100 p-4 dark:border-slate-700">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                             <span className="font-semibold text-sky-700 dark:text-sky-400">
@@ -1556,9 +1488,9 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                               {tankVolumeKL} KL
                             </span>
                           </div>
-                          <h2 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+                          <h3 className="mt-2 font-display text-xl font-bold text-slate-900 dark:text-white leading-snug">
                             {report.primaryDiagnosis}
-                          </h2>
+                          </h3>
                         </div>
 
                         <button
@@ -1622,9 +1554,10 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                       </div>
 
                       {report.likelyCauses.length > 0 && (
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {language === 'hi' ? 'संभावित कारण' : 'Likely Biological & Process Causes'}
+                        <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+                          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                            <Target className="size-5 text-rose-700 dark:text-rose-300" aria-hidden="true" />
+                            {language === 'hi' ? 'संभावित कारण' : 'Likely causes'}
                           </h3>
                           <ul className="mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
                             {report.likelyCauses.map((cause, idx) => (
@@ -1642,9 +1575,10 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
 
                     {/* Recommended Superweld Products */}
                     <div>
-                      <div className="flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-950/60 px-5 py-3.5 sm:px-7">
-                        <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                          {language === 'hi' ? 'सुझाए गए सुपरवेल्ड उत्पाद और डोज' : 'Recommended Superweld Products & Dosage'}
+                      <div className="flex items-center justify-between gap-3 bg-emerald-50 px-5 py-3.5 sm:px-7 dark:bg-emerald-950/60">
+                        <h3 className="flex items-center gap-2 font-display text-base font-bold text-emerald-900 sm:text-lg dark:text-emerald-100">
+                          <Check className="size-5 shrink-0 rounded-full bg-emerald-700 p-0.5 text-white" aria-hidden="true" />
+                          {language === 'hi' ? 'सुझाए गए कदम और डोज' : 'Recommended action and dosage'}
                         </h3>
                         <span className="font-mono-tabular text-xs font-semibold text-sky-700 dark:text-sky-400">
                           {tankVolumeKL} KL
@@ -1692,9 +1626,10 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
 
                     {/* Today's Operator Checks */}
                     {report.checksToday.length > 0 && (
-                      <div className="p-5 sm:p-7">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                          {language === 'hi' ? 'आज तुरंत जांचने योग्य बातें' : 'Checks to Do Today'}
+                      <div className="bg-sky-50 p-5 sm:p-7 dark:bg-sky-950/40">
+                        <h3 className="flex items-center gap-2 text-sm font-bold text-sky-900 dark:text-sky-100">
+                          <ClipboardList className="size-5" aria-hidden="true" />
+                          {language === 'hi' ? 'आज तुरंत जांचने योग्य बातें' : 'Checks to do today'}
                         </h3>
                         <ul className="mt-2.5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
                           {report.checksToday.map((c, idx) => (
@@ -1768,7 +1703,7 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                         <button
                           type="submit"
                           disabled={chatLoading || !chatInput.trim()}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 brand-button px-3.5 py-2 text-sm font-semibold disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{chatLoading ? '...' : language === 'hi' ? 'पूछें' : 'Ask'}</span>
@@ -1922,7 +1857,7 @@ export const PlantDoctor: React.FC<PlantDoctorProps> = ({
                             <button
                               type="submit"
                               disabled={leadSubmitting}
-                              className="w-full rounded-lg bg-slate-900 dark:bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:hover:bg-sky-500 disabled:opacity-60 cursor-pointer"
+                              className="w-full brand-button px-5 py-2.5 text-sm font-semibold disabled:opacity-60 cursor-pointer"
                             >
                               {leadSubmitting
                                 ? language === 'hi' ? 'सबमिट हो रहा है...' : 'Submitting Report...'

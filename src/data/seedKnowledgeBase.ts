@@ -1299,15 +1299,15 @@ export const SEED_COMICS: ComicStrip[] = [
     },
     imageUrl: '/src/assets/images/comic_rotten_egg_smell_1795850511676.jpg',
     summary: {
-      en: 'Why low Dissolved Oxygen turns healthy brown basins black and smelly—and how Jalguru restores aerobic life in 48 hours.',
-      hi: 'कम घुलित ऑक्सीजन कैसे टैंक को काला और बदबूदार बनाती है—और जलगुरु इसे कैसे ठीक करता है।'
+      en: 'JalGuru follows a rotten-egg smell to a dark aeration basin and uses the oxygen reading to decide what the operator should check first.',
+      hi: 'जलगुरु सड़े अंडे जैसी बदबू की जाँच करते हुए काले पड़े एरेशन टैंक तक पहुँचते हैं। ऑक्सीजन की रीडिंग से वे तय करते हैं कि पहले क्या जाँचना है।'
     },
     panels: [
       {
-        speaker: { en: 'Operator', hi: 'ऑपरेटर' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
-          en: 'Sir, residents are complaining of a rotten-egg smell and the aeration tank water turned completely black overnight!',
-          hi: 'सर, पूरी बिल्डिंग में सड़े अंडे जैसी बदबू फैल रही है और एरेशन टैंक का पानी रातों-रात काला पड़ गया है!'
+          en: 'The operator tells me the residents noticed a rotten-egg smell overnight. The aeration basin has turned black, too. Let’s start with the oxygen reading.',
+          hi: 'ऑपरेटर बताते हैं कि रात से सड़े अंडे जैसी बदबू आ रही है। एरेशन टैंक का पानी भी काला पड़ गया है। चलिए, पहले ऑक्सीजन की रीडिंग देखते हैं।'
         },
         tip: {
           en: 'Clue: Black mixed liquor + H2S odor',
@@ -1315,7 +1315,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Look at your oxygen gauge—DO dropped to 0.7 mg/L! Choked diffusers starved the good bacteria so anaerobic sulfur microbes took over.',
           hi: 'ऑक्सीजन मीटर देखो—DO 0.7 mg/L पर गिर गया है! डिफ्यूजर चोक होने से अच्छे बैक्टीरिया भूखे रह गए और सल्फर बैक्टीरिया बढ़ गए।'
@@ -1326,7 +1326,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Safety Rule', hi: 'सुरक्षा नियम' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Do not pour microbes into a zero-air tank first. Flush diffuser headers, clean the blowers, and lift DO above 2.0 mg/L across all corners.',
           hi: 'बिना हवा वाले टैंक में सीधे कल्चर न डालें। पहले डिफ्यूजर और ब्लोअर साफ कर चारों कोनों में DO >= 2.0 mg/L लाएं।'
@@ -1337,7 +1337,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Pre-soak Superweld BioClean-STP (10–20 g/KL) and dose across the aeration head. Within 48 hours odor clears and brown floc returns!',
           hi: 'Superweld BioClean-STP (10–20 ग्राम/KL) को घोलकर टैंक में डालें। 48 घंटे में बदबू खत्म होकर भूरा फ्लॉक लौट आता है!'
@@ -1365,15 +1365,15 @@ export const SEED_COMICS: ComicStrip[] = [
     },
     imageUrl: '/src/assets/images/comic_foam_trouble_1795850512467.jpg',
     summary: {
-      en: 'Not all foam has the same cure! Learn how to tell low-MLSS white froth apart from grease-fed Nocardia brown scum.',
-      hi: 'हर झाग का इलाज एक नहीं होता! कम MLSS वाले सफेद झाग और ग्रीस वाले भूरे झाग में फर्क समझें।'
+      en: 'When foam spills onto a walkway, JalGuru examines its color and texture to distinguish low biomass from a grease problem.',
+      hi: 'रास्ते पर झाग फैलने पर जलगुरु उसका रंग और बनावट देखकर समझते हैं कि वजह कम बायोमास है या तेल और ग्रीस।'
     },
     panels: [
       {
-        speaker: { en: 'Plant Engineer', hi: 'प्लांट इंजीनियर' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
-          en: 'Thick foam is spilling over the walkway again! Should I just spray antifoam chemical every two hours?',
-          hi: 'टैंक से फिर गाढ़ा झाग बाहर गिर रहा है! क्या हर दो घंटे में एंटीफोम केमिकल छिड़कता रहूं?'
+          en: 'Foam is spilling onto the walkway. The engineer reaches for antifoam, so I ask them to pause and compare the color and texture with me.',
+          hi: 'झाग रास्ते पर फैल रहा है। इंजीनियर एंटीफोम लेने जाते हैं, तो मैं उनसे रुककर मेरे साथ झाग का रंग और बनावट देखने को कहता हूँ।'
         },
         tip: {
           en: 'Warning: Antifoam only masks symptoms',
@@ -1381,7 +1381,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Hold on—check the foam color and beaker! Crisp white froth means low MLSS biomass, while sticky dark brown foam is fed by kitchen oil & grease.',
           hi: 'रुकिए—रंग और बीकर जांचें! हल्का सफेद झाग कम MLSS दिखाता है, जबकि चिपचिपा भूरा झाग तेल और ग्रीस (FOG) से बनता है।'
@@ -1392,7 +1392,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Field Action', hi: 'साइट कार्रवाई' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Skim floating brown Nocardia scum off the surface physically and clean the kitchen oil-grease trap so fresh fat stops entering.',
           hi: 'टैंक के ऊपर जमा भूरा मैल हाथ से निकालें और किचन ग्रीस ट्रैप साफ करें ताकि नया तेल-चर्बी अंदर न आए।'
@@ -1403,7 +1403,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Dose Superweld LipoClear (10–25 g/KL) to digest trapped fats, or StartUp-Pro if white foam shows low MLSS. Walkways stay foam-free!',
           hi: 'भूरे ग्रीस झाग में Superweld LipoClear (10–25 ग्राम/KL) और कम MLSS वाले सफेद झाग में StartUp-Pro डालें। टैंक साफ रहेगा!'
@@ -1431,15 +1431,15 @@ export const SEED_COMICS: ComicStrip[] = [
     },
     imageUrl: '/src/assets/images/comic_sludge_settling_1795850513184.jpg',
     summary: {
-      en: 'When settled sludge sits too long in the clarifier, tiny nitrogen bubbles lift the entire blanket upward.',
-      hi: 'जब क्लेरिफायर में स्लज ज्यादा देर रुकता है, तो नाइट्रोजन के बुलबुले पूरे स्लज को ऊपर उठा देते हैं।'
+      en: 'JalGuru compares a settling jar with the clarifier and spots the tiny bubbles that lift the sludge back to the surface.',
+      hi: 'जलगुरु सेटलिंग जार और क्लेरिफायर की तुलना करते हैं और उन छोटे बुलबुलों को पहचानते हैं जो स्लज को फिर सतह पर ले आते हैं।'
     },
     panels: [
       {
-        speaker: { en: 'Operator', hi: 'ऑपरेटर' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
-          en: 'My aeration tank looks fine, yet in the SV30 cylinder and clarifier, chunks of sludge float right back to the top!',
-          hi: 'एरेशन टैंक ठीक दिखता है, फिर भी SV30 जार और क्लेरिफायर में स्लज के थक्के ऊपर तैरने लगते हैं!'
+          en: 'The aeration basin looks normal, but sludge is floating back to the top of both the settling jar and the clarifier. I take a closer look at what’s rising with it.',
+          hi: 'एरेशन टैंक सामान्य दिख रहा है, लेकिन सेटलिंग जार और क्लेरिफायर, दोनों में स्लज फिर ऊपर आ रहा है। मैं ध्यान से देखता हूँ कि उसके साथ क्या ऊपर उठ रहा है।'
         },
         tip: {
           en: 'Clue: Rising sludge chunks + bubbles',
@@ -1447,7 +1447,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Look closely at the jar on the left—fine nitrogen gas bubbles are lifting the floc! Sludge stayed too long at the clarifier floor without returning.',
           hi: 'बाएं जार को ध्यान से देखो—बारीक नाइट्रोजन गैस के बुलबुले स्लज को ऊपर उठा रहे हैं! स्लज तल में ज्यादा देर पड़ा रहा।'
@@ -1458,7 +1458,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Field Action', hi: 'साइट कार्रवाई' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Increase your Return Activated Sludge (RAS) pump flow, inspect the scraper arm speed, and target SV30 between 200 and 350 mL/L.',
           hi: 'RAS रिटर्न पंप का प्रवाह बढ़ाएं, स्क्रैपर की गति जांचें और SV30 को 200–350 mL/L के बीच लाएं।'
@@ -1469,7 +1469,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Dose Superweld FlocSettle Bio (8–15 g/KL) for 4 days to build dense natural polymer flocs that sink fast—crystal clear water overflows!',
           hi: '4 दिन तक Superweld FlocSettle Bio (8–15 ग्राम/KL) डालें—घने फ्लॉक तुरंत बैठते हैं और वी-नॉच से साफ पानी निकलता है!'
@@ -1497,15 +1497,15 @@ export const SEED_COMICS: ComicStrip[] = [
     },
     imageUrl: '/src/assets/images/comic_ammonia_spike_1795852164313.jpg',
     summary: {
-      en: 'Outlet BOD looks clear, yet Ammonia-N fails PCB limits! Discover why slow-growing nitrifiers need extra oxygen and buffer.',
-      hi: 'आउटलेट BOD कम दिखने पर भी अमोनिया-N मानक फेल क्यों होता है और इसे NitroMax से कैसे ठीक करें।'
+      en: 'Clear-looking outlet water hides a high ammonia reading. JalGuru follows the lab results back to the aeration basin.',
+      hi: 'साफ दिखने वाले आउटलेट के पानी में अमोनिया अधिक है। जलगुरु लैब रिपोर्ट के संकेतों को एरेशन टैंक तक ले जाते हैं।'
     },
     panels: [
       {
-        speaker: { en: 'Operator', hi: 'ऑपरेटर' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
-          en: 'Our outlet water looks clear and BOD is under 15 mg/L—so why did the lab test flash yellow for high Ammonia-N?',
-          hi: 'साहब, ट्रीटेड पानी साफ दिखता है और BOD भी 15 से कम है—फिर लैब टेस्ट में अमोनिया-N इतना ज्यादा क्यों आ रहा है?'
+          en: 'The outlet looks clear and BOD is below 15 mg/L, but the lab flagged high ammonia. I ask the operator to pull up the aeration and sludge-wasting logs.',
+          hi: 'आउटलेट का पानी साफ दिख रहा है और BOD 15 mg/L से कम है, लेकिन लैब रिपोर्ट में अमोनिया अधिक है। मैं ऑपरेटर से एरेशन और स्लज निकालने का रिकॉर्ड माँगता हूँ।'
         },
         tip: {
           en: 'Alert: Outlet NH3-N > 5 mg/L',
@@ -1513,7 +1513,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Ammonia-eating Nitrosomonas bacteria grow 10x slower than BOD microbes! Over-wasting sludge or DO below 2.0 mg/L knocks them right out.',
           hi: 'अमोनिया खाने वाले नाइट्रिफाइंग बैक्टीरिया 10 गुना धीमे बढ़ते हैं! कम DO या ज्यादा स्लज बाहर निकालने से वे खत्म हो जाते हैं।'
@@ -1524,7 +1524,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Safety Rule', hi: 'सुरक्षा नियम' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Pause aggressive sludge wasting for 5–7 days, raise aeration DO to 2.5–3.0 mg/L, and keep pH/alkalinity steady between 7.2 and 7.8.',
           hi: '5–7 दिन स्लज वेस्टेज रोकें, टैंक में DO को 2.5–3.0 mg/L तक बढ़ाएं और pH को 7.2–7.8 के बीच संतुलित रखें।'
@@ -1535,7 +1535,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Dose liquid Superweld NitroMax (25–50 mL/KL) on Days 1, 3, and 5. Outlet Ammonia-N drops below 5 mg/L to pass PCB norms easily!',
           hi: 'दिन 1, 3 और 5 को तरल Superweld NitroMax (25–50 mL/KL) डालें। आउटलेट NH3-N 5 mg/L से नीचे आकर PCB मानक पास होगा!'
@@ -1563,15 +1563,15 @@ export const SEED_COMICS: ComicStrip[] = [
     },
     imageUrl: '/src/assets/images/comic_toxic_shock_1795852165785.jpg',
     summary: {
-      en: 'Why dissolved oxygen suddenly jumps above 6 mg/L after bleach or solvent cleaning—and how to rescue the ETP fast.',
-      hi: 'ब्लीच या सॉल्वेंट जाने के बाद DO अचानक 6 mg/L से ऊपर क्यों चला जाता है और टैंक को तुरंत कैसे बचाएं।'
+      en: 'JalGuru investigates a sudden jump in dissolved oxygen after cleaning chemicals enter the ETP and helps the team decide what to check before restarting.',
+      hi: 'सफाई के रसायन ETP में पहुँचने के बाद घुलित ऑक्सीजन अचानक बढ़ती है। जलगुरु कारण की जाँच करते हैं और टीम को दोबारा चालू करने से पहले की जाँच बताते हैं।'
     },
     panels: [
       {
-        speaker: { en: 'ETP In-Charge', hi: 'ETP प्रभारी' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
-          en: 'CIP bleach and detergent accidentally drained into the ETP inlet this morning—now COD is skyrocketing even though DO reads 6.4 mg/L!',
-          hi: 'सुबह CIP सफाई का ब्लीच और डिटर्जेंट ETP में चला गया—अब DO 6.4 mg/L दिख रहा है, फिर भी आउटलेट COD तेजी से बढ़ रहा है!'
+          en: 'The ETP team tells me bleach and detergent reached the inlet during cleaning. COD is climbing, and DO reads 6.4 mg/L. I ask what entered the tank and when.',
+          hi: 'ETP टीम बताती है कि सफाई के दौरान ब्लीच और डिटर्जेंट इनलेट तक पहुँच गए। COD बढ़ रहा है और DO 6.4 mg/L है। मैं पूछता हूँ कि टैंक में क्या और कब पहुँचा।'
         },
         tip: {
           en: 'Clue: DO spikes when microbes die',
@@ -1579,7 +1579,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'High DO means bacteria stopped breathing! Oxidizers and solvents ruptured the biomass so nobody is consuming oxygen anymore.',
           hi: 'ऊंचा DO मतलब बैक्टीरिया सांस नहीं ले रहे! ब्लीच और केमिकल ने बायोमास नष्ट कर दिया, इसलिए ऑक्सीजन खर्च ही नहीं हो रही।'
@@ -1590,7 +1590,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Safety Rule', hi: 'सुरक्षा नियम' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Divert toxic batches to the holding tank first, check chlorine/ORP, and neutralize pH back inside 6.8–7.8 before adding new culture.',
           hi: 'पहले जहरीले बैच को होल्डिंग टैंक में रोकें, क्लोरीन जांचें और नया कल्चर डालने से पहले pH को 6.8–7.8 पर स्थिर करें।'
@@ -1601,7 +1601,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Add Superweld ToxShield (15–30 g/KL) to adsorb toxins, followed by BioBoost-ETP. Active COD removal restarts rapidly without full shutdown!',
           hi: 'विषैले तत्व सोखने के लिए Superweld ToxShield (15–30 ग्राम/KL) और फिर BioBoost-ETP डालें—प्लांट तेजी से रिकवर होगा!'
@@ -1629,15 +1629,15 @@ export const SEED_COMICS: ComicStrip[] = [
     },
     imageUrl: '/src/assets/images/comic_clean_startup_1795852165005.jpg',
     summary: {
-      en: 'Skip smelly septic sludge tankers and clogged pipes—seed a brand-new STP/ETP cleanly in 7 to 10 days.',
-      hi: 'गंदे स्लज टैंकर और बंद पाइप से बचें—सही बायो-कल्चर से 7–10 दिन में नया प्लांट साफ तरीके से चालू करें।'
+      en: 'On commissioning day, JalGuru helps the operator work through a cleaner start-up plan for a new STP.',
+      hi: 'प्लांट चालू करने के दिन जलगुरु ऑपरेटर के साथ नए STP को साफ तरीके से शुरू करने की योजना बनाते हैं।'
     },
     panels: [
       {
-        speaker: { en: 'Operator', hi: 'ऑपरेटर' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
-          en: 'Our new 150 KL STP is ready! A contractor told me to dump 3 tankers of cow dung and septic sludge into the aeration tank—should I?',
-          hi: 'हमारा नया 150 KL STP तैयार है! ठेकेदार टैंक में गोबर और सेप्टिक स्लज के 3 टैंकर डालने को कह रहा है—क्या ऐसा करें?'
+          en: 'I arrive at a new 150 KL STP just as the operator is deciding how to seed it. A contractor has suggested cow dung and septic sludge. I ask the team to walk through the start-up checks with me first.',
+          hi: 'मैं नए 150 KL STP पर पहुँचता हूँ, जहाँ ऑपरेटर शुरुआती कल्चर का तरीका तय कर रहे हैं। ठेकेदार ने गोबर और सेप्टिक स्लज सुझाया है। मैं टीम से पहले मेरे साथ स्टार्ट-अप की जाँच करने को कहता हूँ।'
         },
         tip: {
           en: 'Avoid grit, pathogens & choked pumps',
@@ -1645,7 +1645,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Jalguru Advisor', hi: 'जलगुरु सलाहकार' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Never use cow dung! It brings sand, straw, foul H2S gas, and chokes diffusers—while true wastewater strains take weeks to grow.',
           hi: 'गोबर कभी न डालें! इससे रेत, बदबूदार गैस और डिफ्यूजर जाम होते हैं, और ट्रीटमेंट के सही बैक्टीरिया बनने में हफ्तों लगते हैं।'
@@ -1656,7 +1656,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Safety Rule', hi: 'सुरक्षा नियम' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Flush hydro-test chlorine completely, fill raw sewage, run blowers to hold DO >= 2.0 mg/L, and stop sludge wasting for the first 14 days.',
           hi: 'हाइड्रो-टेस्ट की क्लोरीन पूरी तरह धोएं, ब्लोअर से DO >= 2.0 mg/L रखें और पहले 14 दिन स्लज बाहर न निकालें।'
@@ -1667,7 +1667,7 @@ export const SEED_COMICS: ComicStrip[] = [
         }
       },
       {
-        speaker: { en: 'Superweld Cure', hi: 'सुपरवेल्ड समाधान' },
+        speaker: { en: 'JalGuru', hi: 'जलगुरु' },
         caption: {
           en: 'Mix Superweld StartUp-Pro (20–35 g/KL) in clean lukewarm water and dose on Days 1, 3, 6, and 10—healthy brown MLSS blooms in 7–10 days!',
           hi: 'Superweld StartUp-Pro (20–35 ग्राम/KL) को गुनगुने पानी में घोलकर दिन 1, 3, 6 और 10 को डालें—7–10 दिन में स्वस्थ भूरा MLSS तैयार!'

@@ -3,9 +3,15 @@
 
 @layer base {
   :root {
+    --navbar-height: 4.3125rem;
     --font-display: 'Outfit', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #2997dc;
+    outline-offset: 2px;
   }
 
   body {
@@ -30,15 +36,108 @@
   text-wrap: balance;
 }
 
-.bg-lab-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.1) 1px, transparent 1px);
-  background-size: 20px 20px;
+.brand-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 32% 46%, #f0faff, transparent 62%), white;
 }
 
-.dark .bg-lab-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
+.dark .brand-hero {
+  background: radial-gradient(ellipse at 32% 46%, #143850, transparent 62%), #020617;
+}
+
+.brand-water {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(2rem, 6vw, 3.5rem);
+  background:
+    radial-gradient(ellipse at 80% 160%, #25a7d4a0 53%, transparent 54%),
+    radial-gradient(ellipse at 18% 158%, #87d8f4af 63%, transparent 64%),
+    radial-gradient(ellipse at 43% 225%, #d6f3fc 66%, transparent 67%);
+  pointer-events: none;
+}
+
+@media (width >= 64rem) {
+  .brand-water {
+    width: min(100%, 80rem);
+    margin-inline: auto;
+    opacity: 0.65;
+    mask-image:
+      linear-gradient(to right, transparent, black 16%, black 84%, transparent),
+      linear-gradient(to bottom, black 5%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+.dark .brand-water {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-hero-mascot,
+  .brand-hero-intro,
+  .brand-hero-actions {
+    animation: brand-hero-enter 620ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  }
+
+  .brand-hero-intro {
+    animation-delay: 90ms;
+  }
+
+  .brand-hero-actions {
+    animation-delay: 180ms;
+  }
+
+  .brand-water {
+    animation: brand-water-ripple 4s ease-in-out 1;
+  }
+}
+
+@keyframes brand-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brand-water-ripple {
+  0%, 100% {
+    transform: translateY(0) scaleX(1);
+  }
+
+  50% {
+    transform: translateY(0.2rem) scaleX(1.03);
+  }
+}
+
+.brand-button {
+  border-radius: 9999px;
+  background: linear-gradient(165deg, #155bc4, #063b7d);
+  color: white;
+  cursor: pointer;
+}
+
+.brand-button:hover {
+  background: linear-gradient(165deg, #124ea8, #052e62);
+}
+
+.brand-button:focus-visible {
+  outline: 2px solid #2997dc;
+  outline-offset: 3px;
+}
+
+.brand-title::after {
+  content: '';
+  display: block;
+  margin: 0.75rem auto 0;
+  width: 5rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: #078349;
 }

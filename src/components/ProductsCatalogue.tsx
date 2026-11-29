@@ -125,14 +125,14 @@ export const ProductsCatalogue: React.FC<ProductsCatalogueProps> = ({
   return (
     <section
       id="products"
-      className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 py-16 sm:py-20"
+      className="scroll-mt-[var(--navbar-height)] border-t border-slate-200 dark:border-slate-800 bg-sky-50/60 dark:bg-slate-900 py-14 sm:py-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header & View Toggle */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold text-sky-700 dark:text-sky-400">
-              {language === 'hi' ? '04. सुपरवेल्ड बायो-कल्चर रेंज' : '04. Superweld Bio-Remediation Catalogue'}
+              {language === 'hi' ? 'सुपरवेल्ड बायो-कल्चर रेंज' : 'Superweld Bio-Remediation Catalogue'}
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
               {language === 'hi'
@@ -452,9 +452,9 @@ export const ProductsCatalogue: React.FC<ProductsCatalogueProps> = ({
                           filter === 'all' ? selectedProduct.applicationAreas[0] || 'commercial_stp' : filter
                         )
                       }
-                      className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="brand-button inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
                     >
-                      <span>{language === 'hi' ? 'प्लांट डॉक्टर में डोज जांचें' : 'Calculate Dose in Plant Doctor'}</span>
+                      <span>{language === 'hi' ? 'प्लांट डॉक्टर में डोज जांचें' : 'Calculate dose with JalGuru'}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
 
@@ -493,7 +493,7 @@ export const ProductsCatalogue: React.FC<ProductsCatalogueProps> = ({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 cursor-pointer"
+              className="brand-button mt-5 inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
             >
               {language === 'hi' ? 'सभी उत्पाद दिखाएं' : 'Show All Formulations'}
             </button>
@@ -950,7 +950,7 @@ export const ProductsCatalogue: React.FC<ProductsCatalogueProps> = ({
           <button
             type="button"
             onClick={() => onTryWithCalculator(filter === 'all' ? 'commercial_stp' : filter)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0 cursor-pointer"
+            className="brand-button inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
           >
             <span>{language === 'hi' ? 'कस्टम प्लांट सलाह पाएं' : 'Get Custom Plant Dosing'}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
