@@ -20,6 +20,10 @@
     event.preventDefault();
     if (dialog.open) return;
 
+    if (link.closest('#mobile-menu') && window.jQuery && typeof window.jQuery.sidr === 'function') {
+      window.jQuery.sidr('close', 'mobile-menu');
+    }
+
     launcher = link;
     external.href = link.href;
     frame.src = link.href;
@@ -27,6 +31,9 @@
   });
 
   close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
   dialog.addEventListener('close', () => {
     frame.removeAttribute('src');
     launcher?.focus({ preventScroll: true });
