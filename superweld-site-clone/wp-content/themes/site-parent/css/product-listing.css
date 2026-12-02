@@ -1,0 +1,521 @@
+.owl-carousel img{width: auto !important;margin: auto;}
+
+.banner{position: relative;}
+.banner-content{position: absolute; top: 40px;width: 100%;}
+.banner h1{
+  font-family: Poppins;
+  font-size: 38px;
+  color: #fff;
+  font-weight: 500;
+  line-height: 45px;
+  text-align: left;
+}
+.banner p{
+  font-family: Poppins;
+  font-size: 14px;
+  color: #fff;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+}
+.download-catalogue{ display: none; margin-top: 20px;}
+.download-catalogue a{ background: #fff; padding: 10px 20px;
+display: inline-flex;align-items: center;
+font-family: Poppins;
+font-size: 16px;
+color: #000;
+font-weight: 500;
+line-height: 24px;
+text-align: center;
+border-radius: 4px;
+}
+.download-catalogue a:after {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-image: url(../img/chevron-right.svg);
+  background-repeat: no-repeat;
+  background-size: contain;
+  margin-left: 8px;
+}
+.about-us{ padding: 60px 0; background: #fff;}
+.about-us h2{
+  font-family: Poppins;
+  font-size: 32px;
+  color: #000;
+  font-weight: 500;
+  line-height: 43px;
+  text-align: left;
+  margin: 0 0 15px;
+  }
+  .about-us p{
+    font-family: Poppins;
+    font-size: 14px;
+    color: #000;
+    font-weight: 400;
+    line-height: 19px;
+    text-align: justified;
+    margin-bottom: 5px;
+    }
+.youtube-video{ padding: 0 0 60px 0; background: #fff;}
+
+.yt_video_box{width: 60%; margin: 0 auto; position: relative;}
+.yt_video_box a {
+  position: absolute;
+  top: 161px;
+  left: 0;
+  width: 12%;
+  right: 0;
+  text-align: center;
+  margin: 0 auto;
+}
+.yt_video_box a img {
+  width: 57px;
+}
+
+
+.best-selling-pro{ text-align: center;background: #fff; padding-bottom: 60px;}
+.bsp-heading-title {width: 100%;margin: 0 auto 30px auto;}
+.bsp-heading-title h2{
+font-family: Poppins;
+font-size: 40px;
+color: #0B582C;
+font-weight: 500;
+line-height: 60px;
+text-align: center;
+}
+.bsp-heading-title p{
+font-family: "Roboto", serif;
+font-size: 14px;
+color: #000;
+font-weight: 400;
+line-height: 20px;
+text-align: center;
+padding: 0 82px;
+}
+.box-shadow{border: 1px solid #ccc; padding: 15px 15px 15px 15px;border-radius: 4px; min-height: 410px;}
+.box-shadow:hover{box-shadow: 2px 2px 15px #b9b5b569;}
+.pro-tag{text-align: center; width: 30%; margin: unset !important; display: none;}
+.pro-tag h3{
+  font-family: "Roboto", serif;
+  font-size: 14px;
+  color: #fff !important;
+  font-weight: 400;
+  line-height: 23px;
+  text-align: center;
+  background: #ED1C24;
+  margin: 0 0 30px 0;
+  border-radius: 4px;
+}
+.pro_img{text-align: center; margin-bottom: 30px;}
+.pro_img img{ width: auto;}
+.pro_details {text-align: center; padding: 0 12px 12px;}
+.pro_details h2{
+font-family: Poppins;
+font-size: 23px;
+color: #009846;
+font-weight: 600;
+line-height: 35px;
+min-height: 71px;
+}
+.pro_details p{
+font-family: Poppins;
+font-size: 14px;
+color: #000;
+font-weight: 400;
+line-height: 23px;
+margin: 0;
+}
+.pb-3{padding-bottom: 30px;}
+.see-more{ margin-top: 20px; text-align: center;clear: both;}
+
+.see-more2 {
+  margin-top: 50px;
+  text-align: center;
+  clear: both;
+}
+
+
+.see-more a{ background: #009846; padding: 10px 20px;
+display: inline-flex;align-items: center;
+font-family: Poppins;
+font-size: 16px;
+color: #fff;
+font-weight: 500;
+line-height: 24px;
+text-align: center;
+border-radius: 4px;
+}
+.see-more a:after {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-image: url(../img/chevron-right_n2w.svg);
+  background-repeat: no-repeat;
+  background-size: contain;
+  margin-left: 8px;
+}
+
+.see-more2 a{ background: #fff; padding: 10px 20px;
+  display: inline-flex;align-items: center;
+  font-family: Poppins;
+  font-size: 16px;
+  color: #000;
+  font-weight: 500;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 4px;
+  }
+  .see-more2 a:after {
+    content: '';
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background-image: url(../img/chevron-right.svg);
+    background-repeat: no-repeat;
+    background-size: contain;
+    margin-left: 8px;
+  }
+
+.learn-more {
+  margin-top: 30px;
+  display: block;
+  color: #009846;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.selling-sin.card-body {
+  background:#fff;
+  text-align: center;
+  border-radius:10px;
+  padding: 30px;
+  min-height: 522px;
+}
+
+.frequently-asked-questions{background: #fff; padding: 0 0 60px 0;}
+.faq-heading-title h2{
+  font-family: Poppins;
+  font-size: 40px;
+  color: #0B582C;
+  font-weight: 500;
+  line-height: 60px;
+  text-align: center;
+  margin: 0 0 35px 0;
+}
+.industries-our-product{background:#004b8f; padding: 60px 0 60px 0;}
+.industries-heading-title{margin-bottom: 40px;}
+.industries-heading-title h2{
+  font-family: Poppins;
+    font-size: 40px;
+    color: #fff;
+    font-weight: 500;
+    line-height: 60px;
+    text-align: center;
+    margin: 0 0 5px 0;
+}
+.industries-heading-title p{
+font-family: Poppins;
+font-size: 14px;
+color: #fff;
+font-weight: 500;
+line-height: 21px;
+text-align: center;
+}
+.selling_text_box h4{
+font-family: Poppins;
+font-size: 18px;
+color: #009846;
+font-weight: 700;
+line-height: 27px;
+margin-bottom: 10px;
+}
+.selling_text_box p{
+font-family: Poppins;
+font-size: 14px;
+color: #000;
+font-weight: 500;
+line-height: 22px;
+text-align: center;
+}
+.card img {border-radius: 15px;}
+.selling_text_box{margin-top: 20px;}
+
+.select-option-pro {
+  margin: 30px 0;
+  text-align: right;
+}
+.soption_box{
+font-family: Poppins;
+font-size: 14px;
+color: #000;
+font-weight: 400;
+line-height: 23px;
+border: none;
+background: #fff;
+}
+
+.soption_box option span{color: #ED1C24;}
+
+
+/* webpage css 22-01-2025 end */
+#slider-deal .owl-nav{
+position: absolute;
+    top: 150px;
+    right: 0;
+    width: 100%;
+}
+
+#slider-deal .owl-nav .owl-prev{
+  background: url(../img/arrow-left.svg) no-repeat scroll -24px 0px;
+  display: block;
+  background-color: transparent;
+  width: 58px;
+  height: 58px;
+  background-position: center;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  position: absolute;
+  left: -70px;
+}
+#slider-deal .owl-nav .owl-next{
+  background: url(../img/arrow-right.svg) no-repeat scroll -24px 0px;
+  display: block;
+  background-color: transparent;
+  width: 58px;
+  height: 58px;
+  background-position: center;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  position: absolute;
+  right: -70px;
+}
+
+.dealer-slider {
+  padding: 0 50px;
+}
+
+
+
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+  
+    .dropdown-btn {
+      background: #fff url(../img/down_arrow_icon.png) no-repeat scroll;
+      background-position: calc(100% - 5px) center;
+      color: #000;
+      padding: 5px 30px 5px 15px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      border: 1px solid #cbcbcb;
+      border-radius: 4px;
+    }
+
+ 
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 200px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+      z-index: 1;
+    }
+
+  
+    .dropdown-content a {
+      color: black;
+      padding: 10px 15px;
+      text-decoration: none;
+      display: block;
+      text-align: left;
+    }
+
+    .dropdown-content a:hover {
+      /* background-color: #f1f1f1; */
+      color: #009846;
+    }
+
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+
+
+
+.banner picture img{width: 100%;}
+
+
+.wpcf7-form-control.wpcf7-text.wpcf7-validates-as-required {
+  width: 100%;
+}
+
+.modal-header .close{
+  padding: 3px 5px;
+  border-bottom: none;
+  position: absolute;
+  right: -22px;
+  top: -1px;
+  opacity: 1;
+  background: #f00;
+  border-radius: 10%;
+}
+
+.custom-btn-submit2{ 
+  background-color: #009846;
+  border: none;
+  color: #fff;
+  /* width: 100%; */
+  padding: 8px 46px;
+  border-radius: 10px;
+}
+
+.acc_content h4{
+  font-size: 16px;
+  color: #626262;
+  font-weight: 500;
+}
+.acc_content ul{padding: 0 0 20px 30px; margin: 0;}
+.acc_content ul li{ 
+  list-style: disc;
+  /* display: block; */
+  padding: 0 0 2px 0;
+  font-size: 16px;
+  color: #666;
+}
+
+
+.video_text_box {
+  text-align: center;
+  width: 85%;
+  margin-bottom: 30px;
+}
+.video_text_box h2{ font-weight: normal;}
+
+
+
+
+
+
+
+  /* Responsive */
+
+@media screen and (max-device-width: 1200px) {
+
+}
+
+@media screen and (max-device-width: 992px) {
+
+}
+
+@media (max-width: 768px) {}
+
+@media screen and (max-device-width: 767px) {
+
+  /* .banner-content {
+    position: unset;
+  } */
+  .bsp-heading-title {
+    width: 100%;
+    margin: 0 auto 30px auto;
+  }
+  .bsp-heading-title h2 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .banner h1 {
+    font-size: 24px;
+    line-height: 30px;
+    text-align: center;
+  }
+
+  .banner-content {
+    top: 20px;
+  }
+
+
+
+
+
+
+
+}
+
+@media screen and (max-device-width: 580px) {
+
+  .banner h1 {
+    font-size: 20px;
+    line-height: 26px;
+    text-align: center;
+  }
+  .banner-content {
+    top: 30px;
+  }
+  .about-us h2 {
+    font-size: 24px;
+    line-height: 32px;
+    text-align: center;
+  }
+  .banner p {
+    font-size: 14px;
+    text-align: center;
+  }
+  .download-catalogue {
+    text-align: center;
+  }
+  .about-us p {
+    font-size: 14px;
+    line-height: 19px;
+    text-align: justify;
+  }
+  .faq-heading-title h2 {
+    font-size: 22px;
+    line-height: 32px;
+    text-align: center;
+    margin: 0 0 35px 0;
+  }
+
+  .smk_accordion .accordion_in .acc_head {
+    padding: 10px 20px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .industries-heading-title h2 {
+    font-size: 23px;
+    line-height: 30px;
+    text-align: center;
+    margin: 0 0 5px 0;
+  }
+  .industries-heading-title p {
+    padding: 0 20px;
+  }
+  .industries-our-product {
+    padding: 30px 0 30px 0;
+  }
+  .frequently-asked-questions {
+    padding: 0 0 30px 0;
+  }
+  .best-selling-pro {
+    padding-bottom: 30px;
+  }
+  .select-option-pro {
+    margin: 15px 0;
+    text-align: right;
+  }
+  .about-us {
+    padding: 30px 0;
+  }
+  .pro_details h2 {
+    font-size: 20px;
+  }
+
+}
+
+@media screen and (max-device-width: 390px) {
+
+}

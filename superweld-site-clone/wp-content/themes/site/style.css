@@ -1,0 +1,158 @@
+/*
+ Theme Name:   Site
+ Template:     site-parent
+*/
+
+
+.footer_main_item .widget-title {
+	color: red;
+}
+
+
+
+/* 17/07/25 */
+
+
+.post-type-archive-product .woocommerce-result-count{
+	display:none;
+}
+.post-type-archive-product  .woocommerce-ordering{
+	display:none;
+}
+.single-product .woocommerce-product-attributes-item__value ul li{
+	list-style-type:disc;
+}
+
+#tab-description{
+  text-align: left;
+}
+#tab-industrial_applications_details_tab td{
+  padding: 13px 0px;
+}
+
+#tab-description ul{
+	padding-left:20px;
+}
+#tab-description ul li{
+	list-style-type:disc;
+}
+
+
+/* .page-id-11127 .industry_lbox {
+  margin: 0 11px;
+} */
+
+  /* .page-id-11127 .vc_col-sm-3 {
+    width: 23%;
+  } */
+
+.page-id-11127 .industry_lbox {
+  min-height: 413px;
+}
+
+
+.industry_lbox {
+ /* border: 1px solid #ccc; */
+ padding: 15px 0px 0px 0px;
+ border-radius: 4px;
+ min-height: 410px;
+}
+
+.industry_lbox:hover {
+  box-shadow: 2px 2px 15px #b9b5b569;
+}
+
+.owl-carousel-no {
+  display: flex;
+}
+
+.item .card {
+  width: 95%;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+  @media screen and (max-width: 1024px) {
+
+
+  }
+
+  @media screen and (max-width: 767px) {
+
+.single-product .nav-tabs li{
+  display: block !important;
+  margin-bottom: 5px !important;
+}		
+	
+.wraper_shop_single.style-one .shop_single_tabs {
+  margin-top: 0px;
+}
+.yt_video_box {
+  width: 100% !important;
+}
+
+.yt_video_box a {
+  top: 91px !important;
+}
+.radiantthemes-custom-button[data-button-direction="left"] {
+text-align: center !important;
+}
+
+
+
+.industry_lbox{width: 95% !important;}
+
+.owl-carousel-no {
+  display: unset;
+}
+
+/* .slides {
+  display: unset;
+  transition: transform 0.5s ease;
+} */
+
+
+
+
+
+
+  }
+
+
+  @media screen and (max-width: 480px) {
+
+  .woocommerce div.product form.cart .quantity.input-group {
+    width: 35% !important;
+  }
+
+.shop_single table.shop_attributes > tbody > tr > th {
+  width: 157px;
+  font-weight: 500;
+}
+.radiantthemes-custom-button[data-button-direction="left"] {
+text-align: center !important;
+}
+
+.vc_custom_1706619044093 {
+  margin-bottom: 12px !important;
+}
+.yt_video_box a {
+  top: 91px !important;
+}
+
+
+
+
+
+
+  }
