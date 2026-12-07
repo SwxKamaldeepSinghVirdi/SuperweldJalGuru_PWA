@@ -317,7 +317,7 @@ OPERATOR QUESTION:
         await db.increment_ai_calls()
         resp = await generate_with_fallback(
             client,
-            ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+            ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
             contents=prompt,
         )
         return {"reply": (resp.text or "").strip()}
@@ -366,7 +366,7 @@ async def translate_text(body: TranslateRequest):
         await db.increment_ai_calls()
         resp = await generate_with_fallback(
             client,
-            ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+            ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
             contents=(
                 f"Translate the following wastewater treatment plant text into {body.targetLanguage}. "
                 "Preserve technical terms (DO, pH, MLSS, BOD, COD, KL, STP, ETP) and Superweld product names accurately. "
