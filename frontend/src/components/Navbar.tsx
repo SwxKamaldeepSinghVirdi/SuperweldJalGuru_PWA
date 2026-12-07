@@ -3,18 +3,18 @@ import { Menu, X } from 'lucide-react';
 import superweldWordmark from '../assets/images/superweld-wordmark.png';
 import type { Language } from '../types/jalguru';
 
-export type ActiveSection = 'home' | 'symptoms' | 'doctor' | 'comics' | 'products' | 'admin';
+export type ActiveSection = 'home' | 'symptoms' | 'doctor' | 'query' | 'comics' | 'products' | 'admin';
 
 interface NavbarProps {
   language: Language;
-  activeView: 'landing' | 'doctor' | 'admin';
+  activeView: 'landing' | 'doctor' | 'admin' | 'query';
   activeAnchor: string;
   onNavigate: (target: ActiveSection) => void;
 }
 
 const links = [
   { target: 'home', en: 'Overview', hi: 'होम' },
-  { target: 'doctor', en: 'JAL GURU – Ask for Help', hi: 'जलगुरु – मदद पूछें' },
+  { target: 'query', en: 'JAL GURU – Ask for Help', hi: 'जलगुरु – मदद पूछें' },
   { target: 'comics', en: 'Comic Strips', hi: 'कॉमिक स्ट्रिप्स' },
   { target: 'products', en: 'Products', hi: 'सुपरवेल्ड उत्पाद' }
 ] as const;
@@ -59,8 +59,8 @@ export function Navbar({ language, activeView, activeAnchor, onNavigate }: Navba
               className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-1 pt-3 text-sm font-semibold md:flex md:w-auto md:flex-row md:gap-5 md:pt-0`}
             >
               {links.map(({ target, en, hi }) => {
-                const section = target === 'home' ? '' : target === 'doctor' ? 'ask-jalguru' : target;
-                const activePage = activeView === 'doctor' && target === 'doctor';
+                const section = target === 'home' ? '' : target === 'query' ? 'ask-jalguru' : target;
+                const activePage = activeView === 'query' && target === 'query';
                 const activeSection = activeView === 'landing' && section === activeAnchor;
                 return (
                   <button

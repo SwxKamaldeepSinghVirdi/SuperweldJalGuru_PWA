@@ -1,33 +1,47 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, Phone, ShieldCheck } from 'lucide-react';
 import superweldWordmark from './assets/images/superweld-wordmark.png';
 import { SEED_KNOWLEDGE_BASE } from './data/seedKnowledgeBase';
-import { AdminPanel } from './components/AdminPanel';
-import { ComicStripSection } from './components/ComicStripSection';
 import type { IntakeMode } from './components/AskJalGuruSection';
 import { DisplayControls } from './components/DisplayControls';
 import { LandingHero } from './components/LandingHero';
 import { CommonProblemsShowcase, LandingConversionSection } from './components/LandingSections';
 import { Navbar, type ActiveSection } from './components/Navbar';
-import { PlantDoctor } from './components/PlantDoctor';
 import { PrivacyModal } from './components/PrivacyModal';
-import { ProductsCatalogue } from './components/ProductsCatalogue';
-import { JalGuruChatbot } from './components/JalGuruChatbot';
+import { QueryToolForm } from './components/QueryToolForm';
 import type { KnowledgeBasePayload, Language, OperatorUser, PlantType } from './types/jalguru';
 
-export type PageView = 'landing' | 'doctor' | 'admin' | 'chat';
+const AdminPanel = lazy(() => import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })));
+const ComicStripSection = lazy(() =>
+  import('./components/ComicStripSection').then((m) => ({ default: m.ComicStripSection }))
+);
+const PlantDoctor = lazy(() => import('./components/PlantDoctor').then((m) => ({ default: m.PlantDoctor })));
+const ProductsCatalogue = lazy(() =>
+  import('./components/ProductsCatalogue').then((m) => ({ default: m.ProductsCatalogue }))
+);
+const JalGuruChatbot = lazy(() =>
+  import('./components/JalGuruChatbot').then((m) => ({ default: m.JalGuruChatbot }))
+);
+
+export type PageView = 'landing' | 'doctor' | 'admin' | 'chat' | 'query';
 
 function resolveInitialView(): PageView {
   if (typeof window === 'undefined') return 'landing';
   const params = new URLSearchParams(window.location.search);
   const queryView = params.get('view');
   const pathname = window.location.pathname.toLowerCase();
+  if (queryView === 'query' || pathname.startsWith('/query')) return 'query';
   if (queryView === 'chat' || pathname.startsWith('/chat')) return 'chat';
   if (queryView === 'admin' || pathname.startsWith('/admin')) return 'admin';
   if (queryView === 'doctor' || pathname.startsWith('/plant-doctor') || pathname.startsWith('/doctor')) {
     return 'doctor';
   }
   return 'landing';
+}
+
+function isEmbedMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('embed') === '1';
 }
 
 export default function App() {
@@ -123,7 +137,14 @@ export default function App() {
     setIntakeMode(mode);
     setActiveView(view);
     setActiveAnchor(anchor);
-    const pathname = view === 'doctor' ? '/plant-doctor' : view === 'admin' ? '/admin' : '/';
+    const pathname =
+      view === 'query'
+        ? '/query'
+        : view === 'doctor'
+        ? '/plant-doctor'
+        : view === 'admin'
+        ? '/admin'
+        : '/';
     const target = anchor ? `${pathname}#${anchor}` : pathname;
     if (window.location.pathname + window.location.search + window.location.hash !== target) {
       window.history.pushState({}, '', target);
@@ -139,6 +160,9 @@ export default function App() {
     switch (target) {
       case 'admin':
         navigateToView(activeView === 'admin' ? 'landing' : 'admin');
+        break;
+      case 'query':
+        if (activeView !== 'query') navigateToView('query');
         break;
       case 'doctor':
         if (activeView !== 'doctor') navigateToView('doctor');
@@ -164,15 +188,25 @@ export default function App() {
 
   if (activeView === 'chat') {
     return (
-      <JalGuruChatbot
-        embedded
-        language={language}
-        problems={kb.problems}
-        open
-        initialMode={intakeMode}
-        onOpenChange={() => {}}
-        onOpenFullDoctor={() => window.open('/plant-doctor', '_blank', 'noopener,noreferrer')}
-      />
+      <Suspense fallback={<div className="p-6 text-center text-sm text-slate-500">Loading...</div>}>
+        <JalGuruChatbot
+          embedded
+          language={language}
+          problems={kb.problems}
+          open
+          initialMode={intakeMode}
+          onOpenChange={() => {}}
+          onOpenFullDoctor={() => window.open('/plant-doctor', '_blank', 'noopener,noreferrer')}
+        />
+      </Suspense>
+    );
+  }
+
+  if (activeView === 'query' && isEmbedMode()) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <QueryToolForm />
+      </div>
     );
   }
 
@@ -181,7 +215,10 @@ export default function App() {
       <Navbar language={language} activeView={activeView} activeAnchor={activeAnchor} onNavigate={handleNavigate} />
 
       <main className="flex-1">
-        {activeView === 'admin' ? (
+        <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading...</div>}>
+          {activeView === 'query' ? (
+          <QueryToolForm />
+        ) : activeView === 'admin' ? (
           <AdminPanel onKbUpdated={() => refreshKnowledgeBase(false)} />
         ) : activeView === 'doctor' ? (
           <div data-testid="plant-doctor-page" className="bg-slate-50 dark:bg-slate-950">
@@ -227,7 +264,7 @@ export default function App() {
               darkMode={darkMode}
               onToggleLanguage={setLanguage}
               onToggleTheme={() => setDarkMode((d) => !d)}
-              onStartDiagnosis={(mode) => navigateToView('doctor', '', mode)}
+              onStartDiagnosis={(mode) => (mode ? navigateToView('doctor', '', mode) : navigateToView('query'))}
               onOpenChat={() => setChatbotOpen(true)}
               onShowIntake={() => navigateToView('landing', 'ask-jalguru')}
               onJumpToComics={() => navigateToView('landing', 'comics')}
@@ -248,7 +285,7 @@ export default function App() {
               authError={sessionAuthError}
               onAuthSuccess={handleOperatorAuthSuccess}
               onLogout={() => handleOperatorLogout()}
-              onOpenPlantDoctor={() => navigateToView('doctor')}
+              onOpenPlantDoctor={() => navigateToView('query')}
               onDiagnoseProblem={(problemId) => handleDiagnoseProblem(problemId)}
             />
 
@@ -265,7 +302,8 @@ export default function App() {
               onStartDiagnosis={() => navigateToView('doctor')}
             />
           </div>
-        )}
+          )}
+        </Suspense>
       </main>
 
       <footer className="border-t border-sky-100 bg-sky-50/60 py-10 dark:border-slate-800 dark:bg-slate-900">
@@ -306,15 +344,17 @@ export default function App() {
       </footer>
 
       <PrivacyModal open={privacyOpen} language={language} onClose={() => setPrivacyOpen(false)} />
-      {activeView !== 'admin' && (
-        <JalGuruChatbot
-          language={language}
-          problems={kb.problems}
-          open={chatbotOpen}
-          initialMode={intakeMode}
-          onOpenChange={setChatbotOpen}
-          onOpenFullDoctor={() => navigateToView('doctor')}
-        />
+      {activeView !== 'admin' && activeView !== 'query' && (
+        <Suspense fallback={null}>
+          <JalGuruChatbot
+            language={language}
+            problems={kb.problems}
+            open={chatbotOpen}
+            initialMode={intakeMode}
+            onOpenChange={setChatbotOpen}
+            onOpenFullDoctor={() => navigateToView('doctor')}
+          />
+        </Suspense>
       )}
     </div>
   );

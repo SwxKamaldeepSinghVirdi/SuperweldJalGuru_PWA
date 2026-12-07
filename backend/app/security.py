@@ -151,6 +151,25 @@ def verify_report_pdf_token(token: Optional[str], lead_id: str) -> bool:
     return bool(data and data.get("role") == "report_pdf" and data.get("leadId") == lead_id)
 
 
+def sign_query_reply_token(lead_id: str) -> str:
+    now_ms = int(time.time() * 1000)
+    return _sign_payload(
+        {
+            "role": "query_reply",
+            "leadId": lead_id,
+            "iat": now_ms,
+            "exp": now_ms + 24 * 60 * 60 * 1000,
+        }
+    )
+
+
+def verify_query_reply_token(token: Optional[str], lead_id: str) -> bool:
+    if not token or not lead_id:
+        return False
+    data = _verify_payload(token)
+    return bool(data and data.get("role") == "query_reply" and data.get("leadId") == lead_id)
+
+
 async def verify_captcha_token(
     token: Optional[str],
     remote_ip: Optional[str] = None,

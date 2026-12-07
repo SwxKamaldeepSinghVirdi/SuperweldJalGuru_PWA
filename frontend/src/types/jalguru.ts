@@ -169,7 +169,34 @@ export interface DiagnosisReport {
   disclaimer: string;
 }
 
-export type LeadStatus = 'new' | 'contacted' | 'quotation' | 'won' | 'lost';
+export type LeadStatus =
+  | 'new'
+  | 'replied'
+  | 'follow_up'
+  | 'closed'
+  | 'contacted'
+  | 'quotation'
+  | 'won'
+  | 'lost';
+
+export interface ExpertMessageEntry {
+  id: string;
+  createdAt: string;
+  message: string;
+  detectedLanguage?: string | null;
+  translatedText?: string | null;
+  mediaFiles?: QueryMediaFile[];
+}
+
+export interface TroubleshootingChartRow {
+  id: string;
+  title: string;
+  explanation: string;
+  caseStudies: CaseStudyCard[];
+  videoUrl?: string | null;
+  isDefault: boolean;
+  updatedAt: string;
+}
 
 export interface LeadFormInput {
   name: string;
@@ -184,14 +211,28 @@ export interface LeadRecord extends LeadFormInput {
   id: string;
   createdAt: string;
   status: LeadStatus;
-  plantType: PlantType;
+  plantType: PlantType | QueryPlantType;
   tankVolumeKL: number;
   descriptionText: string;
   voiceTranscript?: string;
   selectedSymptomIds: string[];
   readings: PlantReadings;
   photoThumbnails: string[];
-  report: DiagnosisReport;
+  report?: Partial<DiagnosisReport> & { source?: string; problemCategory?: string };
+  problemCategory?: QueryProblemCategory | null;
+  mediaFiles?: QueryMediaFile[];
+  originalText?: string;
+  translatedText?: string | null;
+  detectedLanguage?: string | null;
+  plantSize?: string | null;
+  location?: string | null;
+  industry?: string | null;
+  expertRequested?: boolean;
+  expertRequestedAt?: string | null;
+  expertMessages?: ExpertMessageEntry[];
+  ipCountry?: string | null;
+  ipCity?: string | null;
+  ipAddress?: string | null;
   notifications: {
     emailDispatched: boolean;
     emailError?: string | null;
@@ -289,4 +330,53 @@ export interface OperatorUser {
   createdAt: string;
   lastLoginAt: string;
 }
+
+export type QueryPlantType = 'stp' | 'etp' | 'not_sure';
+
+export type QueryProblemCategory = 'settling' | 'foam' | 'odour' | 'high_cod' | 'other';
+
+export interface QueryMediaFile {
+  publicId: string;
+  secureUrl: string;
+  webpUrl?: string;
+  resourceType: 'image' | 'video' | 'raw';
+  mediaKind: 'photo' | 'video' | 'audio';
+  format?: string;
+  bytes: number;
+  originalName?: string;
+  detectedLanguage?: string;
+  originalTranscript?: string;
+  englishTranslation?: string;
+}
+
+export interface CaseStudyCard {
+  id: string;
+  plantType: string;
+  problem: string;
+  whatWeFound: string;
+  result: string;
+  beforePhotoUrl?: string;
+  afterPhotoUrl?: string;
+}
+
+export interface TroubleshootingReply {
+  category: string;
+  title: string;
+  explanation: string;
+  caseStudies: CaseStudyCard[];
+  videoUrl?: string | null;
+  matched: boolean;
+}
+
+export interface QueryLeadResponse {
+  leadId: string;
+  replyToken: string;
+  confirmation: {
+    title: string;
+    message: string;
+    teasers: Array<{ label: string; category: QueryProblemCategory }>;
+  };
+  troubleshootingReply: TroubleshootingReply;
+}
+
 

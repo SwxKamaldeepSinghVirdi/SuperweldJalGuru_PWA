@@ -124,7 +124,159 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS troubleshooting_chart (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  explanation TEXT NOT NULL,
+  case_studies JSONB NOT NULL DEFAULT '[]'::jsonb,
+  video_url TEXT,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS problem_category TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS media_files JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS original_text TEXT NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS translated_text TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS detected_language TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS plant_size TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS location TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS industry TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS expert_requested BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS expert_requested_at TIMESTAMPTZ;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS expert_messages JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS ip_country TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS ip_city TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS ip_address TEXT;
 """
+
+DEFAULT_TROUBLESHOOTING_ROWS = [
+    {
+        "id": "settling",
+        "title": "Poor SV30 Settling & Sludge Bulking",
+        "explanation": (
+            "Poor settling is a common problem in biological tanks. "
+            "We have solved similar cases at STPs and ETPs by checking dissolved oxygen, F/M ratio, "
+            "and filamentous or dispersed growth. See how our team fixed this below."
+        ),
+        "caseStudies": [
+            {
+                "id": "cs-settling-1",
+                "plantType": "Commercial STP (150 KLD)",
+                "problem": "SV30 stayed above 850 mL/L with cloudy clarifier overflow.",
+                "whatWeFound": "Low aeration DO (< 1.2 mg/L) and shock organic load caused filamentous bulking.",
+                "result": "SV30 dropped to 260 mL/L within 9 days and outlet TSS stabilized below 10 mg/L.",
+                "beforePhotoUrl": "/src/assets/images/comic_sludge_settling_1795850513184.jpg",
+                "afterPhotoUrl": "/src/assets/images/sludge_clarifier_reference_1795850514868.jpg",
+            },
+            {
+                "id": "cs-settling-2",
+                "plantType": "Textile ETP (80 KLD)",
+                "problem": "Pin-floc carry-over and poor sludge compaction in secondary clarifier.",
+                "whatWeFound": "High sludge age and nutrient imbalance weakened floc formation.",
+                "result": "Restored dense floc settling and clear supernatant in 7 days.",
+                "beforePhotoUrl": "/src/assets/images/comic_toxic_shock_1795852165785.jpg",
+                "afterPhotoUrl": "/src/assets/images/healthy_aeration_tank_1795850513323.jpg",
+            },
+        ],
+        "videoUrl": None,
+        "isDefault": True,
+    },
+    {
+        "id": "foam",
+        "title": "Persistent Aeration Tank Foaming",
+        "explanation": (
+            "White or thick brown foam usually points to surfactant overload, young sludge, or Nocardia. "
+            "We have resolved foaming across residential STPs and food ETPs without shutting down the plant."
+        ),
+        "caseStudies": [
+            {
+                "id": "cs-foam-1",
+                "plantType": "Hospitality STP (100 KLD)",
+                "problem": "Thick white foam overflowing the aeration basin.",
+                "whatWeFound": "Laundry detergent surge and low MLSS (1,100 mg/L) triggered surfactant foaming.",
+                "result": "Foam cleared in 4 days after balancing MLSS and targeted bio-augmentation.",
+                "beforePhotoUrl": "/src/assets/images/comic_foam_trouble_1795850512467.jpg",
+                "afterPhotoUrl": "/src/assets/images/healthy_aeration_tank_1795850513323.jpg",
+            }
+        ],
+        "videoUrl": None,
+        "isDefault": True,
+    },
+    {
+        "id": "odour",
+        "title": "Foul / Rotten-Egg Odour",
+        "explanation": (
+            "Rotten-egg or septic odour means anaerobic pockets are forming in equalization or aeration tanks. "
+            "We have helped plants eliminate H2S odour quickly by restoring aerobic balance."
+        ),
+        "caseStudies": [
+            {
+                "id": "cs-odour-1",
+                "plantType": "Residential Township STP (250 KLD)",
+                "problem": "Strong H2S smell around collection sump and aeration tank.",
+                "whatWeFound": "Dead zones in equalization tank and choked diffusers lowered DO below 0.5 mg/L.",
+                "result": "Odour eliminated within 72 hours after aeration tuning and facultative culture dosing.",
+                "beforePhotoUrl": "/src/assets/images/comic_rotten_egg_smell_1795850511676.jpg",
+                "afterPhotoUrl": "/src/assets/images/healthy_aeration_tank_1795850513323.jpg",
+            }
+        ],
+        "videoUrl": None,
+        "isDefault": False,
+    },
+    {
+        "id": "high_cod",
+        "title": "High Outlet COD / BOD",
+        "explanation": (
+            "High outlet COD indicates incomplete biological breakdown or toxic shock to microbes. "
+            "Our engineers regularly bring industrial ETPs and STPs back within discharge norms."
+        ),
+        "caseStudies": [
+            {
+                "id": "cs-cod-1",
+                "plantType": "Food Processing ETP (120 KLD)",
+                "problem": "Outlet COD spiked to 420 mg/L despite normal aeration.",
+                "whatWeFound": "Oil & grease carry-over coated biomass and blocked oxygen transfer.",
+                "result": "Outlet COD reduced below 85 mg/L in 10 days.",
+                "beforePhotoUrl": "/src/assets/images/comic_ammonia_spike_1795852164313.jpg",
+                "afterPhotoUrl": "/src/assets/images/sludge_clarifier_reference_1795850514868.jpg",
+            }
+        ],
+        "videoUrl": None,
+        "isDefault": False,
+    },
+    {
+        "id": "other",
+        "title": "General Biological & Clarifier Issues",
+        "explanation": (
+            "Every wastewater plant has unique load and influent patterns. "
+            "Here are two recent cases our engineers solved while you wait for our personal reply."
+        ),
+        "caseStudies": [
+            {
+                "id": "cs-general-1",
+                "plantType": "Commercial STP (150 KLD)",
+                "problem": "SV30 stayed above 850 mL/L with cloudy clarifier overflow.",
+                "whatWeFound": "Low aeration DO (< 1.2 mg/L) and shock organic load caused filamentous bulking.",
+                "result": "SV30 dropped to 260 mL/L within 9 days and outlet TSS stabilized below 10 mg/L.",
+                "beforePhotoUrl": "/src/assets/images/comic_sludge_settling_1795850513184.jpg",
+                "afterPhotoUrl": "/src/assets/images/sludge_clarifier_reference_1795850514868.jpg",
+            },
+            {
+                "id": "cs-general-2",
+                "plantType": "Hospitality STP (100 KLD)",
+                "problem": "Thick white foam overflowing the aeration basin.",
+                "whatWeFound": "Laundry detergent surge and low MLSS triggered surfactant foaming.",
+                "result": "Foam cleared in 4 days after balancing MLSS and targeted bio-augmentation.",
+                "beforePhotoUrl": "/src/assets/images/comic_foam_trouble_1795850512467.jpg",
+                "afterPhotoUrl": "/src/assets/images/healthy_aeration_tank_1795850513323.jpg",
+            },
+        ],
+        "videoUrl": None,
+        "isDefault": False,
+    },
+]
 
 
 def _build_conninfo(raw_url: str) -> str:
@@ -151,6 +303,22 @@ class Database:
             pool = ConnectionPool(conninfo=conninfo, min_size=1, max_size=5, open=True)
             with pool.connection() as conn:
                 conn.execute(SCHEMA_SQL)
+                for row in DEFAULT_TROUBLESHOOTING_ROWS:
+                    conn.execute(
+                        """
+                        INSERT INTO troubleshooting_chart (id, title, explanation, case_studies, video_url, is_default)
+                        VALUES (%s, %s, %s, %s::jsonb, %s, %s)
+                        ON CONFLICT (id) DO NOTHING
+                        """,
+                        (
+                            row["id"],
+                            row["title"],
+                            row["explanation"],
+                            json.dumps(row["caseStudies"]),
+                            row.get("videoUrl"),
+                            bool(row.get("isDefault", False)),
+                        ),
+                    )
             return pool
 
         self.pool = await asyncio.to_thread(_init)
@@ -419,14 +587,25 @@ class Database:
         deleted = await self._run(_q)
         return deleted, await self.get_version_history()
 
+    async def count_leads(self) -> int:
+        def _q(conn: Any) -> int:
+            row = conn.execute("SELECT COUNT(*) FROM leads").fetchone()
+            return int(row[0]) if row else 0
+
+        return await self._run(_q)
+
     async def list_leads(self) -> list[dict[str, Any]]:
         def _q(conn: Any) -> list[dict[str, Any]]:
             rows = conn.execute(
                 """
                 SELECT id, created_at, status, name, company, phone, email, city, consent_given,
                        plant_type, tank_volume_kl, description_text, voice_transcript,
-                       selected_symptom_ids, readings, photo_thumbnails, report, notifications
-                FROM leads ORDER BY created_at DESC
+                       selected_symptom_ids, readings, photo_thumbnails, report, notifications,
+                       problem_category, media_files, original_text, translated_text, detected_language,
+                       plant_size, location, industry, expert_requested, expert_requested_at,
+                       expert_messages, ip_country, ip_city, ip_address
+                FROM leads
+                ORDER BY expert_requested DESC, created_at DESC
                 """
             ).fetchall()
             return [
@@ -447,8 +626,22 @@ class Database:
                     "selectedSymptomIds": r[13] or [],
                     "readings": r[14] or {},
                     "photoThumbnails": r[15] or [],
-                    "report": r[16],
-                    "notifications": r[17],
+                    "report": r[16] or {},
+                    "notifications": r[17] or {},
+                    "problemCategory": r[18],
+                    "mediaFiles": r[19] or [],
+                    "originalText": r[20] or r[11] or "",
+                    "translatedText": r[21],
+                    "detectedLanguage": r[22],
+                    "plantSize": r[23],
+                    "location": r[24],
+                    "industry": r[25],
+                    "expertRequested": bool(r[26]),
+                    "expertRequestedAt": r[27].isoformat() if r[27] and hasattr(r[27], "isoformat") else r[27],
+                    "expertMessages": r[28] or [],
+                    "ipCountry": r[29],
+                    "ipCity": r[30],
+                    "ipAddress": r[31],
                 }
                 for r in rows
             ]
@@ -497,6 +690,79 @@ class Database:
         await self._run(lambda conn: conn.execute("UPDATE leads SET status = %s WHERE id = %s", (status, lead_id)))
         leads = await self.list_leads()
         return next((l for l in leads if l["id"] == lead_id), None)
+
+    async def update_lead_tag(self, lead_id: str, problem_category: Optional[str]) -> Optional[dict[str, Any]]:
+        await self._run(
+            lambda conn: conn.execute(
+                "UPDATE leads SET problem_category = %s WHERE id = %s",
+                (problem_category, lead_id),
+            )
+        )
+        leads = await self.list_leads()
+        return next((l for l in leads if l["id"] == lead_id), None)
+
+    async def list_troubleshooting_chart(self) -> list[dict[str, Any]]:
+        def _q(conn: Any) -> list[dict[str, Any]]:
+            rows = conn.execute(
+                """
+                SELECT id, title, explanation, case_studies, video_url, is_default, updated_at
+                FROM troubleshooting_chart
+                ORDER BY id ASC
+                """
+            ).fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "title": r[1],
+                    "explanation": r[2],
+                    "caseStudies": r[3] or [],
+                    "videoUrl": r[4],
+                    "isDefault": bool(r[5]),
+                    "updatedAt": r[6].isoformat() if hasattr(r[6], "isoformat") else str(r[6]),
+                }
+                for r in rows
+            ]
+
+        return await self._run(_q)
+
+    async def upsert_troubleshooting_chart(self, chart_id: str, item: dict[str, Any]) -> dict[str, Any]:
+        def _q(conn: Any) -> dict[str, Any]:
+            conn.execute(
+                """
+                INSERT INTO troubleshooting_chart (id, title, explanation, case_studies, video_url, is_default, updated_at)
+                VALUES (%s, %s, %s, %s::jsonb, %s, %s, NOW())
+                ON CONFLICT (id) DO UPDATE SET
+                  title = EXCLUDED.title,
+                  explanation = EXCLUDED.explanation,
+                  case_studies = EXCLUDED.case_studies,
+                  video_url = EXCLUDED.video_url,
+                  is_default = EXCLUDED.is_default,
+                  updated_at = NOW()
+                """,
+                (
+                    chart_id,
+                    item["title"],
+                    item["explanation"],
+                    json.dumps(item.get("caseStudies") or []),
+                    item.get("videoUrl") or None,
+                    bool(item.get("isDefault", False)),
+                ),
+            )
+            row = conn.execute(
+                "SELECT id, title, explanation, case_studies, video_url, is_default, updated_at FROM troubleshooting_chart WHERE id = %s",
+                (chart_id,),
+            ).fetchone()
+            return {
+                "id": row[0],
+                "title": row[1],
+                "explanation": row[2],
+                "caseStudies": row[3] or [],
+                "videoUrl": row[4],
+                "isDefault": bool(row[5]),
+                "updatedAt": row[6].isoformat() if hasattr(row[6], "isoformat") else str(row[6]),
+            }
+
+        return await self._run(_q)
 
     async def delete_lead(self, lead_id: str) -> bool:
         def _q(conn: Any) -> bool:
@@ -787,6 +1053,249 @@ class Database:
                 (key, value),
             )
         )
+
+    async def get_troubleshooting_reply(self, problem_category: Optional[str]) -> dict[str, Any]:
+        def _q(conn: Any) -> dict[str, Any]:
+            target_id = problem_category if problem_category in ("settling", "foam", "odour", "high_cod", "other") else "other"
+            row = conn.execute(
+                "SELECT id, title, explanation, case_studies, video_url FROM troubleshooting_chart WHERE id = %s",
+                (target_id,),
+            ).fetchone()
+            if row:
+                return {
+                    "category": row[0],
+                    "title": row[1],
+                    "explanation": row[2],
+                    "caseStudies": (row[3] or [])[:2],
+                    "videoUrl": row[4],
+                    "matched": problem_category is not None and problem_category != "other",
+                }
+            fallback = next((r for r in DEFAULT_TROUBLESHOOTING_ROWS if r["id"] == target_id), DEFAULT_TROUBLESHOOTING_ROWS[-1])
+            return {
+                "category": fallback["id"],
+                "title": fallback["title"],
+                "explanation": fallback["explanation"],
+                "caseStudies": fallback["caseStudies"][:2],
+                "videoUrl": fallback.get("videoUrl"),
+                "matched": False,
+            }
+
+        return await self._run(_q)
+
+    async def create_query_lead(self, lead: dict[str, Any]) -> None:
+        def _q(conn: Any) -> None:
+            conn.execute(
+                """
+                INSERT INTO leads (
+                  id, created_at, status, name, company, phone, email, city, consent_given,
+                  plant_type, tank_volume_kl, description_text, voice_transcript,
+                  selected_symptom_ids, readings, photo_thumbnails, report, notifications,
+                  problem_category, media_files, original_text, translated_text, detected_language,
+                  plant_size, location, industry, expert_requested, expert_requested_at,
+                  expert_messages, ip_country, ip_city, ip_address
+                ) VALUES (
+                  %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                  %s, %s, %s, %s,
+                  %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb,
+                  %s, %s::jsonb, %s, %s, %s,
+                  %s, %s, %s, %s, %s,
+                  %s::jsonb, %s, %s, %s
+                )
+                """,
+                (
+                    lead["id"],
+                    lead["createdAt"],
+                    lead.get("status", "new"),
+                    lead.get("name") or "Plant Operator",
+                    lead.get("company") or "Not specified",
+                    lead["phone"],
+                    lead.get("email") or "",
+                    lead.get("city") or lead.get("ipCity") or "Not specified",
+                    bool(lead.get("consentGiven", True)),
+                    lead.get("plantType") or "not_sure",
+                    float(lead.get("tankVolumeKL") or 0),
+                    lead.get("originalText") or "",
+                    None,
+                    json.dumps([]),
+                    json.dumps({}),
+                    json.dumps([m.get("webpUrl") or m.get("secureUrl") for m in (lead.get("mediaFiles") or []) if m.get("resourceType") == "image"][:5]),
+                    json.dumps(lead.get("report") or {}),
+                    json.dumps(lead.get("notifications") or {}),
+                    lead.get("problemCategory"),
+                    json.dumps(lead.get("mediaFiles") or []),
+                    lead.get("originalText") or "",
+                    lead.get("translatedText"),
+                    lead.get("detectedLanguage"),
+                    lead.get("plantSize"),
+                    lead.get("location"),
+                    lead.get("industry"),
+                    bool(lead.get("expertRequested", False)),
+                    lead.get("expertRequestedAt"),
+                    json.dumps(lead.get("expertMessages") or []),
+                    lead.get("ipCountry"),
+                    lead.get("ipCity"),
+                    lead.get("ipAddress"),
+                ),
+            )
+
+        await self._run(_q)
+
+    async def get_query_lead(self, lead_id: str) -> Optional[dict[str, Any]]:
+        def _q(conn: Any) -> Optional[dict[str, Any]]:
+            r = conn.execute(
+                """
+                SELECT id, created_at, status, name, phone, plant_type, problem_category,
+                       media_files, original_text, translated_text, detected_language,
+                       plant_size, location, industry, expert_requested, expert_requested_at,
+                       expert_messages, ip_country, ip_city, ip_address
+                FROM leads WHERE id = %s
+                """,
+                (lead_id,),
+            ).fetchone()
+            if not r:
+                return None
+            return {
+                "id": r[0],
+                "createdAt": r[1].isoformat() if hasattr(r[1], "isoformat") else str(r[1]),
+                "status": r[2],
+                "name": r[3],
+                "phone": r[4],
+                "plantType": r[5],
+                "problemCategory": r[6],
+                "mediaFiles": r[7] or [],
+                "originalText": r[8] or "",
+                "translatedText": r[9],
+                "detectedLanguage": r[10],
+                "plantSize": r[11],
+                "location": r[12],
+                "industry": r[13],
+                "expertRequested": bool(r[14]),
+                "expertRequestedAt": r[15].isoformat() if r[15] and hasattr(r[15], "isoformat") else r[15],
+                "expertMessages": r[16] or [],
+                "ipCountry": r[17],
+                "ipCity": r[18],
+                "ipAddress": r[19],
+            }
+
+        return await self._run(_q)
+
+    async def update_query_lead_extras(self, lead_id: str, extras: dict[str, Optional[str]]) -> Optional[dict[str, Any]]:
+        def _q(conn: Any) -> bool:
+            res = conn.execute(
+                """
+                UPDATE leads
+                SET name = COALESCE(NULLIF(%s, ''), name),
+                    email = COALESCE(NULLIF(%s, ''), email),
+                    plant_size = COALESCE(NULLIF(%s, ''), plant_size),
+                    location = COALESCE(NULLIF(%s, ''), location),
+                    city = COALESCE(NULLIF(%s, ''), city),
+                    industry = COALESCE(NULLIF(%s, ''), industry)
+                WHERE id = %s
+                """,
+                (
+                    (extras.get("name") or "").strip(),
+                    (extras.get("email") or "").strip().lower(),
+                    (extras.get("plantSize") or "").strip(),
+                    (extras.get("location") or "").strip(),
+                    (extras.get("location") or "").strip(),
+                    (extras.get("industry") or "").strip(),
+                    lead_id,
+                ),
+            )
+            return res.rowcount > 0
+
+        found = await self._run(_q)
+        if not found:
+            return None
+        return await self.get_query_lead(lead_id)
+
+    async def mark_query_lead_expert_requested(self, lead_id: str) -> Optional[dict[str, Any]]:
+        def _q(conn: Any) -> bool:
+            res = conn.execute(
+                """
+                UPDATE leads
+                SET expert_requested = TRUE,
+                    expert_requested_at = COALESCE(expert_requested_at, NOW())
+                WHERE id = %s
+                """,
+                (lead_id,),
+            )
+            return res.rowcount > 0
+
+        found = await self._run(_q)
+        if not found:
+            return None
+        return await self.get_query_lead(lead_id)
+
+    async def append_query_lead_expert_message(self, lead_id: str, entry: dict[str, Any]) -> Optional[dict[str, Any]]:
+        def _q(conn: Any) -> bool:
+            res = conn.execute(
+                """
+                UPDATE leads
+                SET expert_messages = COALESCE(expert_messages, '[]'::jsonb) || %s::jsonb
+                WHERE id = %s
+                """,
+                (json.dumps([entry]), lead_id),
+            )
+            return res.rowcount > 0
+
+        found = await self._run(_q)
+        if not found:
+            return None
+        return await self.get_query_lead(lead_id)
+
+    async def update_query_lead_translation(
+        self,
+        lead_id: str,
+        detected_language: Optional[str],
+        translated_text: Optional[str],
+        media_files: list[dict[str, Any]],
+    ) -> None:
+        await self._run(
+            lambda conn: conn.execute(
+                """
+                UPDATE leads
+                SET detected_language = COALESCE(%s, detected_language),
+                    translated_text = COALESCE(%s, translated_text),
+                    media_files = %s::jsonb
+                WHERE id = %s
+                """,
+                (detected_language, translated_text, json.dumps(media_files), lead_id),
+            )
+        )
+
+    async def update_expert_message_translation(
+        self,
+        lead_id: str,
+        entry_id: str,
+        detected_language: Optional[str],
+        translated_text: Optional[str],
+        media_files: list[dict[str, Any]],
+    ) -> None:
+        def _q(conn: Any) -> None:
+            row = conn.execute("SELECT expert_messages FROM leads WHERE id = %s", (lead_id,)).fetchone()
+            if not row:
+                return
+            msgs = row[0] or []
+            updated = []
+            for m in msgs:
+                if m.get("id") == entry_id:
+                    updated.append(
+                        {
+                            **m,
+                            "detectedLanguage": detected_language,
+                            "translatedText": translated_text,
+                            "mediaFiles": media_files,
+                        }
+                    )
+                else:
+                    updated.append(m)
+            conn.execute(
+                "UPDATE leads SET expert_messages = %s::jsonb WHERE id = %s",
+                (json.dumps(updated), lead_id),
+            )
+
+        await self._run(_q)
 
 
 db = Database()

@@ -695,3 +695,240 @@ async def send_zoho_user_report(lead: dict[str, Any]) -> dict[str, Any]:
             "userRecipientEmail": user_email,
             "userZohoMessageId": None,
         }
+
+
+SUPERWELD_LOGO_URL = "https://drive.google.com/uc?export=view&id=1quXm5QhRkZxd11aB3sEB9fMB5gMteaQS"
+
+
+def _wrap_query_email_shell(title: str, badge_text: str, badge_color: str, body_html: str) -> str:
+    return f"""<!doctype html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+          <tr>
+            <td style="padding:18px 24px;background:#ffffff;border-bottom:3px solid #0284c7;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="left" style="vertical-align:middle;">
+                    <img src="{SUPERWELD_LOGO_URL}" alt="Superweld Eco-Solutions" height="40" style="display:block;height:40px;width:auto;border:0;" />
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:{badge_color};color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.04em;">
+                      {html.escape(badge_text)}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;">
+              <h2 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#0f172a;">{html.escape(title)}</h2>
+              {body_html}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5;">
+              <strong style="color:#0f172a;">Superweld Eco-Solutions</strong> &middot; Biological Wastewater Treatment (STP / ETP)<br />
+              WhatsApp Support: <a href="https://wa.me/919818588486" style="color:#0369a1;text-decoration:none;font-weight:600;">+91 9818588486</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
+def build_query_lead_email_html(
+    lead: dict[str, Any],
+    lead_url: str,
+    is_expert_request: bool = False,
+) -> str:
+    lead_id = str(lead.get("id") or "")
+    plant_label = str(lead.get("plantType") or "not_sure").upper().replace("_", " ")
+    problem_label = str(lead.get("problemCategory") or "Not specified")
+    phone = str(lead.get("phone") or "").strip()
+    user_email = str(lead.get("email") or "").strip()
+    geo = ", ".join(p for p in (lead.get("ipCity"), lead.get("ipCountry")) if p) or "Unknown"
+    note = str(lead.get("originalText") or "").strip() or "No text note provided."
+    media_files = lead.get("mediaFiles") or []
+
+    wa_href = _whatsapp_href(phone)
+    cta_buttons = [
+        f'<a href="{html.escape(lead_url)}" style="display:inline-block;padding:10px 16px;background:#0284c7;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;border-radius:8px;margin:0 8px 8px 0;">Open Lead in Dashboard</a>'
+    ]
+    if wa_href:
+        cta_buttons.append(
+            f'<a href="{wa_href}" style="display:inline-block;padding:10px 16px;background:#15803d;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;border-radius:8px;margin:0 8px 8px 0;">WhatsApp Operator</a>'
+        )
+    if phone:
+        cta_buttons.append(
+            f'<a href="tel:{html.escape(phone)}" style="display:inline-block;padding:10px 16px;background:#0f172a;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;border-radius:8px;margin:0 8px 8px 0;">Call Operator</a>'
+        )
+    if user_email:
+        cta_buttons.append(
+            f'<a href="mailto:{html.escape(user_email)}" style="display:inline-block;padding:10px 16px;background:#ffffff;color:#0369a1;border:1px solid #0369a1;text-decoration:none;font-size:13px;font-weight:700;border-radius:8px;margin:0 8px 8px 0;">Reply via Email</a>'
+        )
+
+    media_html = ""
+    if media_files:
+        items = "".join(
+            f'<li style="margin:4px 0;"><a href="{html.escape(str(m.get("secureUrl") or ""))}" style="color:#0369a1;text-decoration:none;font-weight:600;">'
+            f'[{html.escape(str(m.get("mediaKind") or m.get("resourceType") or "FILE").upper())}] '
+            f'{html.escape(str(m.get("originalName") or "attachment"))}</a></li>'
+            for m in media_files
+        )
+        media_html = f'<div style="margin-top:16px;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#475569;margin-bottom:6px;">Attached Media ({len(media_files)})</div><ul style="margin:0;padding-left:18px;font-size:13px;">{items}</ul></div>'
+
+    body_html = f"""
+      <div style="margin:0 0 18px;">{"".join(cta_buttons)}</div>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;width:36%;color:#475569;"><strong>Lead ID</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{html.escape(lead_id)}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Phone / WhatsApp</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(phone or 'N/A')}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Email</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(user_email or 'Not provided')}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Plant Type</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(plant_label)}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Problem Category</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(problem_label)}</td></tr>
+        <tr><td style="padding:8px 12px;color:#475569;"><strong>Location (IP)</strong></td><td style="padding:8px 12px;">{html.escape(geo)}</td></tr>
+      </table>
+      <div style="margin-top:14px;padding:12px 14px;background:#f0f9ff;border-left:4px solid #0284c7;border-radius:0 8px 8px 0;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px;">Operator Note</div>
+        <div style="font-size:14px;color:#0f172a;line-height:1.5;">{html.escape(note)}</div>
+      </div>
+      {media_html}
+    """
+    title = "Priority: Expert Call Requested" if is_expert_request else "New Wastewater Query Lead"
+    badge = "PRIORITY: EXPERT REQUESTED" if is_expert_request else "NEW QUERY LEAD"
+    badge_color = "#b91c1c" if is_expert_request else "#0284c7"
+    return _wrap_query_email_shell(title, badge, badge_color, body_html)
+
+
+def build_query_user_email_html(lead: dict[str, Any]) -> str:
+    plant_label = str(lead.get("plantType") or "not_sure").upper().replace("_", " ")
+    problem_label = str(lead.get("problemCategory") or "Not specified")
+    note = str(lead.get("originalText") or "").strip() or "(Media attached)"
+    media_count = len(lead.get("mediaFiles") or [])
+
+    body_html = f"""
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">
+        Thank you for contacting Superweld. We have received your wastewater plant query.
+        Our engineering team has solved similar STP and ETP cases and will reply to you personally soon, usually within 24 hours.
+      </p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;width:36%;color:#475569;"><strong>Plant Type</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(plant_label)}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Problem Area</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(problem_label)}</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Attached Media</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{media_count} file(s)</td></tr>
+        <tr><td style="padding:8px 12px;color:#475569;"><strong>Your Note</strong></td><td style="padding:8px 12px;">{html.escape(note)}</td></tr>
+      </table>
+      <div style="margin-top:20px;">
+        <a href="https://wa.me/919818588486" style="display:inline-block;padding:11px 18px;background:#15803d;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;border-radius:8px;">
+          Message Us on WhatsApp
+        </a>
+      </div>
+    """
+    return _wrap_query_email_shell(
+        "Thank you — we received your query",
+        "QUERY RECEIVED",
+        "#059669",
+        body_html,
+    )
+
+
+async def send_query_lead_alert(
+    lead: dict[str, Any],
+    recipient_email: str,
+    lead_url: str,
+    is_expert_request: bool = False,
+) -> dict[str, Any]:
+    """Send team email alert for a new Wastewater Query Tool lead or priority expert request."""
+    target_email = (recipient_email or settings.NOTIFY_TEAM_EMAIL or "").strip()
+    if not target_email:
+        return {
+            "emailDispatched": False,
+            "emailError": "Notification recipient email is not configured.",
+            "recipientEmail": "",
+            "zohoMessageId": None,
+        }
+    if not is_zoho_configured():
+        return {
+            "emailDispatched": False,
+            "emailError": "Zoho Mail OAuth 2.0 credentials are not configured.",
+            "recipientEmail": target_email,
+            "zohoMessageId": None,
+        }
+
+    region = _zoho_region()
+    from_addr = (
+        f"{settings.ZOHO_FROM_NAME} <{settings.ZOHO_FROM_ADDRESS}>"
+        if settings.ZOHO_FROM_NAME
+        else settings.ZOHO_FROM_ADDRESS
+    )
+    plant_label = str(lead.get("plantType") or "not_sure").upper().replace("_", " ")
+    phone = str(lead.get("phone") or "N/A")
+    subject_prefix = "[PRIORITY: EXPERT REQUESTED] " if is_expert_request else ""
+    subject = f"{subject_prefix}Wastewater Query Lead - {plant_label} ({phone})"
+    content_html = build_query_lead_email_html(lead, lead_url, is_expert_request=is_expert_request)
+
+    try:
+        async with httpx.AsyncClient() as client:
+            access_token = await _get_access_token(client)
+            mail_payload = {
+                "fromAddress": from_addr,
+                "toAddress": target_email,
+                "subject": subject,
+                "mailFormat": "html",
+                "content": content_html,
+            }
+            msg_id, _ = await _post_zoho_message(client, region, access_token, mail_payload)
+            return {
+                "emailDispatched": True,
+                "emailError": None,
+                "recipientEmail": target_email,
+                "zohoMessageId": msg_id,
+            }
+    except Exception as exc:
+        print(f"[JALGURU][ZohoMail] Failed to send query lead alert to {target_email}: {exc}")
+        return {
+            "emailDispatched": False,
+            "emailError": str(exc),
+            "recipientEmail": target_email,
+            "zohoMessageId": None,
+        }
+
+
+async def send_query_user_confirmation(lead: dict[str, Any]) -> dict[str, Any]:
+    """Send a warm thank-you confirmation email to the user when an optional email is provided."""
+    user_email = str(lead.get("email") or "").strip().lower()
+    if not user_email:
+        return {"userEmailDispatched": False, "userEmailSkipped": True}
+    if not is_zoho_configured():
+        return {"userEmailDispatched": False, "userEmailSkipped": False, "userEmailError": "Zoho not configured"}
+
+    region = _zoho_region()
+    from_addr = (
+        f"{settings.ZOHO_FROM_NAME} <{settings.ZOHO_FROM_ADDRESS}>"
+        if settings.ZOHO_FROM_NAME
+        else settings.ZOHO_FROM_ADDRESS
+    )
+    subject = "Thank you for contacting Superweld — We received your query"
+    content_html = build_query_user_email_html(lead)
+
+    try:
+        async with httpx.AsyncClient() as client:
+            access_token = await _get_access_token(client)
+            mail_payload = {
+                "fromAddress": from_addr,
+                "toAddress": user_email,
+                "subject": subject,
+                "mailFormat": "html",
+                "content": content_html,
+            }
+            msg_id, _ = await _post_zoho_message(client, region, access_token, mail_payload)
+            return {"userEmailDispatched": True, "userEmailSkipped": False, "userZohoMessageId": msg_id}
+    except Exception as exc:
+        print(f"[JALGURU][ZohoMail] Failed to send thank-you email to {user_email}: {exc}")
+        return {"userEmailDispatched": False, "userEmailSkipped": False, "userEmailError": str(exc)}

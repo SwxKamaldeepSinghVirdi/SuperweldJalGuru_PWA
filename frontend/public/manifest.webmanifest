@@ -1,0 +1,24 @@
+{
+  "name": "Superweld Wastewater Query Tool",
+  "short_name": "Superweld Query",
+  "description": "Send STP & ETP wastewater plant problems with photos, video, or voice notes in under a minute.",
+  "start_url": "/query",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "/src/assets/images/jalguru-avatar.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/src/assets/images/jalguru-avatar.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}

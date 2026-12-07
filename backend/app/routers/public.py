@@ -1,23 +1,47 @@
+import ipaddress
 import re
 import time
 from datetime import datetime, timezone
-from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from typing import Any, Optional
+import httpx
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from ..ai_service import parse_data_url
+from ..cloudinary_service import is_cloudinary_configured, sign_upload_params, validate_cloudinary_media
 from ..config import ROOT_DIR, settings
 from ..db import db
 from ..pdf_report import generate_lead_pdf
-from ..schemas import LeadSubmissionRequest, OtpRequest, OtpVerifyRequest, PrivacyDeleteRequest
+from ..schemas import (
+    CloudinarySignRequest,
+    ExpertMessageRequest,
+    LeadSubmissionRequest,
+    OtpRequest,
+    OtpVerifyRequest,
+    PrivacyDeleteRequest,
+    QueryLeadCreateRequest,
+    QueryLeadExtrasRequest,
+)
 from ..security import (
     normalize_phone,
     rate_limit,
+    sign_query_reply_token,
     sign_report_pdf_token,
     sign_user_token,
     verify_captcha_token,
+    verify_query_reply_token,
     verify_report_pdf_token,
 )
-from ..zoho_mail import send_zoho_lead_alert, send_zoho_user_report
+from ..transcription_service import (
+    process_expert_message_translation,
+    process_lead_transcription_and_translation,
+)
+from ..whatsapp_notify import send_whatsapp_team_alert
+from ..zoho_mail import (
+    send_query_lead_alert,
+    send_query_user_confirmation,
+    send_zoho_lead_alert,
+    send_zoho_user_report,
+)
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -262,3 +286,218 @@ async def download_signed_lead_pdf(lead_id: str, token: str = Query(default=""))
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="JAL-GURU-Diagnosis-Report.pdf"'},
     )
+
+
+def _extract_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else ""
+
+
+async def _resolve_ip_geo(ip: str) -> tuple[Optional[str], Optional[str]]:
+    if not ip:
+        return None, None
+    try:
+        parsed_ip = ipaddress.ip_address(ip)
+        if parsed_ip.is_private or parsed_ip.is_loopback or parsed_ip.is_reserved:
+            return None, None
+    except ValueError:
+        return None, None
+
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            resp = await client.get(f"https://ipapi.co/{ip}/json/")
+            if resp.status_code == 200:
+                data = resp.json()
+                city = str(data.get("city") or "").strip() or None
+                country = str(data.get("country_name") or data.get("country") or "").strip() or None
+                return country, city
+    except Exception:
+        pass
+    return None, None
+
+
+def _build_admin_lead_url(request: Request, lead_id: str) -> str:
+    base = settings.APP_URL or str(request.base_url).rstrip("/")
+    return f"{base}/admin?leadId={lead_id}"
+
+
+def _require_reply_token(lead_id: str, authorization: Optional[str]) -> None:
+    token = authorization[7:].strip() if authorization and authorization.startswith("Bearer ") else ""
+    if not verify_query_reply_token(token, lead_id):
+        raise HTTPException(status_code=403, detail="Invalid or expired query session token.")
+
+
+@router.post("/uploads/sign", dependencies=[Depends(rate_limit(30, 60_000))])
+async def sign_cloudinary_upload(body: CloudinarySignRequest):
+    if not is_cloudinary_configured():
+        raise HTTPException(status_code=503, detail="Cloudinary upload is not configured on the server.")
+    return sign_upload_params(body.resourceType)
+
+
+@router.post("/query-leads", status_code=201, dependencies=[Depends(rate_limit(20, 60_000))])
+async def create_query_lead(
+    body: QueryLeadCreateRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+):
+    await verify_captcha_token(body.captchaToken, request.client.host if request.client else None)
+    raw_phone = (body.phone or "").strip()
+    raw_email = (body.email or "").strip().lower()
+    digits = re.sub(r"\D", "", raw_phone)
+    if len(digits) < 7 or len(digits) > 15:
+        raise HTTPException(status_code=400, detail="Please enter a valid phone or WhatsApp number.")
+    if raw_email and not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", raw_email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if not body.consentGiven:
+        raise HTTPException(status_code=400, detail="Privacy consent is required before submitting.")
+
+    clean_text = (body.descriptionText or "").strip()
+    if not clean_text and len(body.mediaFiles) == 0:
+        raise HTTPException(status_code=400, detail="Please upload a photo/video/audio note or describe what you are seeing.")
+
+    try:
+        validated_media = validate_cloudinary_media([m.model_dump() for m in body.mediaFiles])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    client_ip = _extract_client_ip(request)
+    ip_country, ip_city = await _resolve_ip_geo(client_ip)
+    now = datetime.now(timezone.utc).isoformat()
+    lead_id = f"lead-{int(time.time() * 1000):x}"
+    lead_url = _build_admin_lead_url(request, lead_id)
+
+    record: dict[str, Any] = {
+        "id": lead_id,
+        "createdAt": now,
+        "status": "new",
+        "name": "Plant Operator",
+        "company": "Not specified",
+        "phone": raw_phone,
+        "email": raw_email,
+        "city": ip_city or "Not specified",
+        "consentGiven": True,
+        "plantType": body.plantType,
+        "problemCategory": body.problemCategory,
+        "tankVolumeKL": 0,
+        "originalText": clean_text,
+        "translatedText": None,
+        "detectedLanguage": None,
+        "mediaFiles": validated_media,
+        "plantSize": None,
+        "location": None,
+        "industry": None,
+        "expertRequested": False,
+        "expertRequestedAt": None,
+        "expertMessages": [],
+        "ipCountry": ip_country,
+        "ipCity": ip_city,
+        "ipAddress": client_ip or None,
+        "report": {"source": "troubleshooting_chart", "problemCategory": body.problemCategory or "other"},
+        "notifications": {"dispatchedAt": now},
+    }
+
+    recipient_email = await db.get_setting("notify_team_email", settings.NOTIFY_TEAM_EMAIL)
+    email_res = await send_query_lead_alert(record, recipient_email, lead_url, is_expert_request=False)
+    wa_res = await send_whatsapp_team_alert(record, lead_url, is_expert_request=False)
+    record["notifications"] = {
+        **email_res,
+        **wa_res,
+        "dispatchedAt": now,
+    }
+
+    await db.create_query_lead(record)
+    background_tasks.add_task(process_lead_transcription_and_translation, lead_id)
+    if raw_email:
+        background_tasks.add_task(send_query_user_confirmation, record)
+    troubleshooting_reply = await db.get_troubleshooting_reply(body.problemCategory)
+    reply_token = sign_query_reply_token(lead_id)
+
+    return {
+        "leadId": lead_id,
+        "replyToken": reply_token,
+        "confirmation": {
+            "title": "Thank you. We have received your problem.",
+            "message": "Our engineers have solved similar cases and will reply to you soon, usually within 24 hours.",
+            "teasers": [
+                {"label": "SV30 not settling? It is usually one of three causes.", "category": "settling"},
+                {"label": "White or brown foam overflowing? See how we cleared it.", "category": "foam"},
+                {"label": "Rotten-egg smell near the tank? Fix anaerobic pockets fast.", "category": "odour"},
+            ],
+        },
+        "troubleshootingReply": troubleshooting_reply,
+    }
+
+
+@router.patch("/query-leads/{lead_id}/extras", dependencies=[Depends(rate_limit(20, 60_000))])
+async def update_query_lead_extras(
+    lead_id: str,
+    body: QueryLeadExtrasRequest,
+    authorization: Optional[str] = Header(default=None),
+):
+    _require_reply_token(lead_id, authorization)
+    updated = await db.update_query_lead_extras(lead_id, body.model_dump())
+    if not updated:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    return {"ok": True, "leadId": lead_id}
+
+
+@router.post("/query-leads/{lead_id}/expert-call", dependencies=[Depends(rate_limit(10, 60_000))])
+async def request_expert_call(
+    lead_id: str,
+    request: Request,
+    authorization: Optional[str] = Header(default=None),
+):
+    _require_reply_token(lead_id, authorization)
+    lead = await db.mark_query_lead_expert_requested(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+
+    lead_url = _build_admin_lead_url(request, lead_id)
+    recipient_email = await db.get_setting("notify_team_email", settings.NOTIFY_TEAM_EMAIL)
+    email_res = await send_query_lead_alert(lead, recipient_email, lead_url, is_expert_request=True)
+    wa_res = await send_whatsapp_team_alert(lead, lead_url, is_expert_request=True)
+    return {
+        "ok": True,
+        "expertRequested": True,
+        "emailDispatched": bool(email_res.get("emailDispatched")),
+        "whatsappDispatched": bool(wa_res.get("whatsappDispatched")),
+    }
+
+
+@router.post("/query-leads/{lead_id}/expert-message", dependencies=[Depends(rate_limit(20, 60_000))])
+async def post_expert_message(
+    lead_id: str,
+    body: ExpertMessageRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    authorization: Optional[str] = Header(default=None),
+):
+    _require_reply_token(lead_id, authorization)
+    clean_msg = (body.message or "").strip()
+    if not clean_msg and len(body.mediaFiles) == 0:
+        raise HTTPException(status_code=400, detail="Please enter a message or attach a voice note/photo.")
+
+    try:
+        validated_media = validate_cloudinary_media([m.model_dump() for m in body.mediaFiles])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    entry = {
+        "id": f"msg-{int(time.time() * 1000):x}",
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "message": clean_msg,
+        "mediaFiles": validated_media,
+    }
+    lead = await db.append_query_lead_expert_message(lead_id, entry)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+
+    background_tasks.add_task(process_expert_message_translation, lead_id, entry["id"])
+
+    lead_url = _build_admin_lead_url(request, lead_id)
+    recipient_email = await db.get_setting("notify_team_email", settings.NOTIFY_TEAM_EMAIL)
+    await send_query_lead_alert(lead, recipient_email, lead_url, is_expert_request=True)
+    await send_whatsapp_team_alert(lead, lead_url, is_expert_request=True)
+    return {"ok": True, "entry": entry}

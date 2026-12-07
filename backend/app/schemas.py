@@ -116,7 +116,29 @@ class AdminPasscodeRequest(CamelModel):
 
 
 class LeadStatusUpdateRequest(CamelModel):
-    status: Literal["new", "contacted", "quotation", "won", "lost"]
+    status: Literal["new", "replied", "follow_up", "closed", "contacted", "quotation", "won", "lost"]
+
+
+class LeadTagUpdateRequest(CamelModel):
+    problemCategory: Optional[Literal["settling", "foam", "odour", "high_cod", "other"]] = None
+
+
+class TroubleshootingCaseStudyItem(CamelModel):
+    id: str
+    plantType: str
+    problem: str
+    whatWeFound: str
+    result: str
+    beforePhotoUrl: Optional[str] = None
+    afterPhotoUrl: Optional[str] = None
+
+
+class TroubleshootingChartUpsertRequest(CamelModel):
+    title: str
+    explanation: str
+    caseStudies: list[TroubleshootingCaseStudyItem] = Field(default_factory=list)
+    videoUrl: Optional[str] = None
+    isDefault: bool = False
 
 
 class AdminSettingsUpdateRequest(CamelModel):
@@ -145,3 +167,41 @@ class ChatbotMessageRequest(CamelModel):
     photos: Optional[list[PhotoInput]] = None
     captchaToken: Optional[str] = None
     captchaSessionToken: Optional[str] = None
+
+
+class CloudinarySignRequest(CamelModel):
+    resourceType: Literal["image", "video", "raw"] = "image"
+
+
+class MediaFileRef(CamelModel):
+    publicId: str
+    secureUrl: str
+    resourceType: Literal["image", "video", "raw"] = "image"
+    mediaKind: Literal["photo", "video", "audio"] = "photo"
+    format: Optional[str] = ""
+    bytes: int = 0
+    originalName: Optional[str] = ""
+
+
+class QueryLeadCreateRequest(CamelModel):
+    phone: str = ""
+    email: Optional[str] = ""
+    plantType: Literal["stp", "etp", "not_sure"] = "not_sure"
+    problemCategory: Optional[Literal["settling", "foam", "odour", "high_cod", "other"]] = None
+    descriptionText: str = ""
+    mediaFiles: list[MediaFileRef] = Field(default_factory=list)
+    consentGiven: bool = False
+    captchaToken: Optional[str] = None
+
+
+class QueryLeadExtrasRequest(CamelModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    plantSize: Optional[str] = None
+    location: Optional[str] = None
+    industry: Optional[str] = None
+
+
+class ExpertMessageRequest(CamelModel):
+    message: str = ""
+    mediaFiles: list[MediaFileRef] = Field(default_factory=list)

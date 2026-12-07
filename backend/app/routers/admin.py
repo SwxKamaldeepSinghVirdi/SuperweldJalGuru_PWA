@@ -5,8 +5,15 @@ from fastapi.responses import Response
 from ..config import settings
 from ..db import db
 from ..pdf_report import generate_lead_pdf
-from ..schemas import AdminPasscodeRequest, AdminSettingsUpdateRequest, LeadStatusUpdateRequest
+from ..schemas import (
+    AdminPasscodeRequest,
+    AdminSettingsUpdateRequest,
+    LeadStatusUpdateRequest,
+    LeadTagUpdateRequest,
+    TroubleshootingChartUpsertRequest,
+)
 from ..security import hash_passcode, rate_limit, require_admin, sign_admin_token, verify_passcode
+from ..transcription_service import process_lead_transcription_and_translation
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -64,6 +71,36 @@ async def patch_lead(lead_id: str, body: LeadStatusUpdateRequest):
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found.")
     return {"lead": lead}
+
+
+@router.patch("/leads/{lead_id}/tag", dependencies=[Depends(require_admin)])
+async def tag_lead(lead_id: str, body: LeadTagUpdateRequest):
+    lead = await db.update_lead_tag(lead_id, body.problemCategory)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    return {"lead": lead}
+
+
+@router.post("/leads/{lead_id}/retranslate", dependencies=[Depends(require_admin)])
+async def retranslate_lead(lead_id: str):
+    lead = await db.get_query_lead(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    await process_lead_transcription_and_translation(lead_id)
+    leads = await db.list_leads()
+    updated = next((l for l in leads if l["id"] == lead_id), None)
+    return {"lead": updated}
+
+
+@router.get("/troubleshooting-chart", dependencies=[Depends(require_admin)])
+async def get_troubleshooting_chart():
+    return {"items": await db.list_troubleshooting_chart()}
+
+
+@router.put("/troubleshooting-chart/{chart_id}", dependencies=[Depends(require_admin)])
+async def put_troubleshooting_chart(chart_id: str, body: TroubleshootingChartUpsertRequest):
+    item = await db.upsert_troubleshooting_chart(chart_id, body.model_dump())
+    return {"item": item}
 
 
 @router.delete("/leads/{lead_id}", dependencies=[Depends(require_admin)])
@@ -126,10 +163,9 @@ async def delete_question(question_id: str):
 async def get_analytics():
     state = await db.get_analytics()
     kb = await db.get_kb(published_only=False)
-    leads = await db.list_leads()
+    total_leads = await db.count_leads()
 
     total_diagnoses = max(state["completedDiagnoses"], 1)
-    total_leads = len(leads)
 
     top_problems = sorted(
         [

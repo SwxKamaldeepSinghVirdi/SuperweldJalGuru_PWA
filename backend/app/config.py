@@ -32,5 +32,16 @@ class Settings:
     # Google reCAPTCHA v2
     RECAPTCHA_SECRET_KEY: str = os.getenv("RECAPTCHA_SECRET_KEY", "").strip()
 
+    # Cloudinary (Media Storage up to 100 MB + WebP delivery)
+    CLOUDINARY_CLOUD_NAME: str = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+    CLOUDINARY_API_KEY: str = os.getenv("CLOUDINARY_API_KEY", "").strip()
+    CLOUDINARY_API_SECRET: str = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+    CLOUDINARY_FOLDER: str = os.getenv("CLOUDINARY_FOLDER", "superweld/query-media").strip() or "superweld/query-media"
+
+    # WhatsApp Team Notification Webhook / API
+    WHATSAPP_WEBHOOK_URL: str = os.getenv("WHATSAPP_WEBHOOK_URL", "").strip()
+    WHATSAPP_API_TOKEN: str = os.getenv("WHATSAPP_API_TOKEN", "").strip()
+    NOTIFY_TEAM_WHATSAPP: str = os.getenv("NOTIFY_TEAM_WHATSAPP", "").strip()
+
 
 settings = Settings()

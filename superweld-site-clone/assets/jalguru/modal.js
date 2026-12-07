@@ -12,20 +12,21 @@
     link.setAttribute('aria-controls', dialog.id);
   }
 
-  function resolveChatbotEmbedUrl(rawHref) {
+  function resolveEmbedUrl(rawHref, embedPath = '/query?embed=1') {
+    const cleanPath = embedPath.startsWith('/') ? embedPath : `/${embedPath}`;
     const host = window.location.hostname;
     const isLocalHost =
       host === 'localhost' ||
       host === '127.0.0.1' ||
       window.location.protocol === 'file:';
     if (isLocalHost) {
-      return 'http://localhost:3000/chat?embed=1';
+      return `http://localhost:3000${cleanPath}`;
     }
     try {
       const parsed = new URL(rawHref, window.location.origin);
-      return `${parsed.origin}/chat?embed=1`;
+      return `${parsed.origin}${cleanPath}`;
     } catch {
-      return 'https://superweld.vercel.app/chat?embed=1';
+      return `https://superweld.vercel.app${cleanPath}`;
     }
   }
 
@@ -41,9 +42,10 @@
       window.jQuery.sidr('close', 'mobile-menu');
     }
 
-    const embedUrl = resolveChatbotEmbedUrl(link.href);
+    const embedPath = link.dataset.embedPath || '/query?embed=1';
+    const embedUrl = resolveEmbedUrl(link.href, embedPath);
     launcher = link;
-    external.href = embedUrl.replace('/chat?embed=1', '/');
+    external.href = embedUrl.replace(/\?embed=1$/, '');
     frame.src = embedUrl;
     dialog.showModal();
   });
