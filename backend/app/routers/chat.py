@@ -324,9 +324,14 @@ USER MESSAGE:
 
         try:
             await db.increment_ai_calls()
+            model_order = (
+                ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+                if photo_parts
+                else ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+            )
             resp = await generate_with_fallback(
                 client,
-                ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+                model_order,
                 contents=[*photo_parts, prompt] if photo_parts else prompt,
             )
             reply_text = (resp.text or "").strip() or _format_rule_reply(rule_report, updated_ctx, lang)
