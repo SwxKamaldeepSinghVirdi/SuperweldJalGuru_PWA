@@ -12,6 +12,23 @@
     link.setAttribute('aria-controls', dialog.id);
   }
 
+  function resolveChatbotEmbedUrl(rawHref) {
+    const host = window.location.hostname;
+    const isLocalHost =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      window.location.protocol === 'file:';
+    if (isLocalHost) {
+      return 'http://localhost:3000/chat?embed=1';
+    }
+    try {
+      const parsed = new URL(rawHref, window.location.origin);
+      return `${parsed.origin}/chat?embed=1`;
+    } catch {
+      return 'https://superweld.vercel.app/chat?embed=1';
+    }
+  }
+
   // The theme copies its mobile menu after initialization.
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -24,9 +41,10 @@
       window.jQuery.sidr('close', 'mobile-menu');
     }
 
+    const embedUrl = resolveChatbotEmbedUrl(link.href);
     launcher = link;
-    external.href = link.href;
-    frame.src = link.href;
+    external.href = embedUrl.replace('/chat?embed=1', '/');
+    frame.src = embedUrl;
     dialog.showModal();
   });
 

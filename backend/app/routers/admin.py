@@ -1,0 +1,194 @@
+import re
+from typing import Any, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+from ..config import settings
+from ..db import db
+from ..pdf_report import generate_lead_pdf
+from ..schemas import AdminPasscodeRequest, AdminSettingsUpdateRequest, LeadStatusUpdateRequest
+from ..security import hash_passcode, rate_limit, require_admin, sign_admin_token, verify_passcode
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+@router.get("/status")
+async def admin_status():
+    using_env = bool(settings.ADMIN_PASSCODE)
+    existing = await db.get_admin_auth()
+    return {"configured": using_env or bool(existing), "usingEnvPasscode": using_env}
+
+
+@router.post("/claim", dependencies=[Depends(rate_limit(10, 60_000))])
+async def admin_claim(body: AdminPasscodeRequest):
+    if settings.ADMIN_PASSCODE or await db.get_admin_auth():
+        raise HTTPException(status_code=409, detail="Admin passcode is already configured.")
+    passcode = (body.passcode or "").strip()
+    if len(passcode) < 6:
+        raise HTTPException(status_code=400, detail="Passcode must be at least 6 characters.")
+    creds = hash_passcode(passcode)
+    await db.save_admin_auth(creds["salt"], creds["hash"])
+    return {"token": sign_admin_token()}
+
+
+@router.post("/login", dependencies=[Depends(rate_limit(15, 60_000))])
+async def admin_login(body: AdminPasscodeRequest):
+    passcode = (body.passcode or "").strip()
+    if not passcode or not await verify_passcode(passcode):
+        raise HTTPException(status_code=401, detail="Invalid admin passcode.")
+    return {"token": sign_admin_token()}
+
+
+@router.get("/leads", dependencies=[Depends(require_admin)])
+async def get_leads():
+    return {"leads": await db.list_leads()}
+
+
+@router.get("/leads/{lead_id}/pdf", dependencies=[Depends(require_admin)])
+async def download_lead_pdf(lead_id: str):
+    leads = await db.list_leads()
+    lead = next((l for l in leads if l["id"] == lead_id), None)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    pdf_bytes = generate_lead_pdf(lead)
+    slug = re.sub(r"[^a-zA-Z0-9_-]", "", lead_id) or "report"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="JAL-GURU-Report-{slug}.pdf"'},
+    )
+
+
+@router.patch("/leads/{lead_id}", dependencies=[Depends(require_admin)])
+async def patch_lead(lead_id: str, body: LeadStatusUpdateRequest):
+    lead = await db.update_lead_status(lead_id, body.status)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    return {"lead": lead}
+
+
+@router.delete("/leads/{lead_id}", dependencies=[Depends(require_admin)])
+async def delete_lead(lead_id: str):
+    deleted = await db.delete_lead(lead_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    return {"ok": True}
+
+
+@router.get("/kb", dependencies=[Depends(require_admin)])
+async def get_admin_kb():
+    return {
+        "kb": await db.get_kb(published_only=False),
+        "versionHistory": await db.get_version_history(),
+    }
+
+
+@router.put("/kb/problem", dependencies=[Depends(require_admin)])
+async def put_problem(item: dict[str, Any]):
+    if not item.get("id") or not item.get("name", {}).get("en") or not item.get("name", {}).get("hi"):
+        raise HTTPException(status_code=400, detail="Problem ID, English name, and Hindi name are required.")
+    updated, history = await db.upsert_problem(item)
+    return {"problem": updated, "versionHistory": history}
+
+
+@router.put("/kb/product", dependencies=[Depends(require_admin)])
+async def put_product(item: dict[str, Any]):
+    if not item.get("id") or not item.get("name"):
+        raise HTTPException(status_code=400, detail="Product ID and name are required.")
+    updated, history = await db.upsert_product(item)
+    return {"product": updated, "versionHistory": history}
+
+
+@router.put("/kb/comic", dependencies=[Depends(require_admin)])
+async def put_comic(item: dict[str, Any]):
+    if not item.get("id") or not item.get("title", {}).get("en"):
+        raise HTTPException(status_code=400, detail="Comic ID and English title are required.")
+    updated, history = await db.upsert_comic(item)
+    return {"comic": updated, "versionHistory": history}
+
+
+@router.put("/kb/question", dependencies=[Depends(require_admin)])
+async def put_question(item: dict[str, Any]):
+    if not item.get("id") or not item.get("question", {}).get("en"):
+        raise HTTPException(status_code=400, detail="Question ID and English question text are required.")
+    updated, history = await db.upsert_question(item)
+    return {"question": updated, "versionHistory": history}
+
+
+@router.delete("/kb/question/{question_id}", dependencies=[Depends(require_admin)])
+async def delete_question(question_id: str):
+    deleted, history = await db.delete_question(question_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Question not found.")
+    return {"ok": True, "versionHistory": history}
+
+
+@router.get("/analytics", dependencies=[Depends(require_admin)])
+async def get_analytics():
+    state = await db.get_analytics()
+    kb = await db.get_kb(published_only=False)
+    leads = await db.list_leads()
+
+    total_diagnoses = max(state["completedDiagnoses"], 1)
+    total_leads = len(leads)
+
+    top_problems = sorted(
+        [
+            {
+                "id": pid,
+                "name": next((p["name"]["en"] for p in kb["problems"] if p["id"] == pid), pid),
+                "count": cnt,
+            }
+            for pid, cnt in state["problemHits"].items()
+        ],
+        key=lambda x: x["count"],
+        reverse=True,
+    )[:6]
+
+    top_products = sorted(
+        [
+            {
+                "id": pid,
+                "name": next((p["name"] for p in kb["products"] if p["id"] == pid), pid),
+                "count": cnt,
+            }
+            for pid, cnt in state["productHits"].items()
+        ],
+        key=lambda x: x["count"],
+        reverse=True,
+    )[:6]
+
+    return {
+        "analytics": {
+            "totalVisits": state["totalVisits"],
+            "completedDiagnoses": state["completedDiagnoses"],
+            "totalLeads": total_leads,
+            "topProblems": top_problems,
+            "topProducts": top_products,
+            "conversionRatePct": min(100.0, round((total_leads / total_diagnoses) * 1000) / 10),
+        },
+        "aiCallsCount": state["aiCallsCount"],
+    }
+
+
+@router.get("/sessions", dependencies=[Depends(require_admin)])
+async def get_sessions(
+    contactFilter: Optional[str] = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=500),
+):
+    sessions = await db.list_diagnosis_sessions(limit=limit, contact_filter=contactFilter)
+    return {"sessions": sessions}
+
+
+@router.get("/settings", dependencies=[Depends(require_admin)])
+async def get_admin_settings():
+    notify_email = await db.get_setting("notify_team_email", settings.NOTIFY_TEAM_EMAIL)
+    return {"notifyTeamEmail": notify_email}
+
+
+@router.put("/settings", dependencies=[Depends(require_admin)])
+async def update_admin_settings(body: AdminSettingsUpdateRequest):
+    email = (body.notifyTeamEmail or "").strip().lower()
+    if not email or not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+        raise HTTPException(status_code=400, detail="Valid notification recipient email is required.")
+    await db.set_setting("notify_team_email", email)
+    return {"notifyTeamEmail": email}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JAL GURU – Ask for Help | Superweld Eco-Solutions</title>
+  <link rel="icon" href="/wp-content/uploads/2023/12/cropped-superweld-favicon-32x32.jpg" sizes="32x32">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Rubik, sans-serif;
+      background: #f5f8fa;
+      color: #0c121f;
+    }
+
+    .jalguru-screen {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    .jalguru-screen__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 58px;
+      padding: 0.65rem 1.25rem;
+      background: #ffffff;
+      border-bottom: 1px solid #dbe4ef;
+      box-shadow: 0 2px 8px rgba(12, 18, 31, 0.05);
+      flex-shrink: 0;
+    }
+
+    .jalguru-screen__back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 40px;
+      padding: 0.4rem 0.9rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #0c121f;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .jalguru-screen__back:hover,
+    .jalguru-screen__back:focus-visible {
+      background: #eaf4ff;
+      border-color: #084790;
+      color: #084790;
+    }
+
+    .jalguru-screen__brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .jalguru-screen__avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .jalguru-screen__title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #084790;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .jalguru-screen__external {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      background: #084790;
+      color: #ffffff;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .jalguru-screen__external:hover,
+    .jalguru-screen__external:focus-visible {
+      background: #073675;
+    }
+
+    .jalguru-screen__back:focus-visible,
+    .jalguru-screen__external:focus-visible {
+      outline: 2px solid #098352;
+      outline-offset: 2px;
+    }
+
+    .jalguru-screen__main {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #ffffff;
+    }
+
+    .jalguru-screen__frame {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      .jalguru-screen__header {
+        padding: 0.5rem 0.75rem;
+        gap: 0.5rem;
+      }
+
+      .jalguru-screen__title {
+        font-size: 0.9rem;
+      }
+
+      .jalguru-screen__external {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="jalguru-screen">
+    <header class="jalguru-screen__header">
+      <a class="jalguru-screen__back" href="/">
+        <span aria-hidden="true">&larr;</span>
+        <span>Back to Home</span>
+      </a>
+      <div class="jalguru-screen__brand">
+        <img class="jalguru-screen__avatar" src="/assets/jalguru/jalguru-hero.webp" alt="" width="34" height="34">
+        <h1 class="jalguru-screen__title">JAL GURU – Ask for Help</h1>
+      </div>
+      <a class="jalguru-screen__external" href="https://superweld.vercel.app/?view=doctor" target="_blank" rel="noopener noreferrer">
+        Open in New Tab
+      </a>
+    </header>
+    <main class="jalguru-screen__main">
+      <iframe
+        class="jalguru-screen__frame"
+        src="https://superweld.vercel.app/?view=doctor"
+        title="JAL GURU – Wastewater Treatment Help Screen"
+        allow="microphone"
+      ></iframe>
+    </main>
+  </div>
+</body>
+</html>

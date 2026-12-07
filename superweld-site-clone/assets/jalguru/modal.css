@@ -1,5 +1,4 @@
-.jalguru-launch,
-.jalguru-dialog__external {
+.jalguru-launch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16,8 +15,7 @@
   white-space: nowrap;
 }
 
-.jalguru-launch:hover,
-.jalguru-dialog__external:hover {
+.jalguru-launch:hover {
   background: #073675;
   color: #fff;
   text-decoration: none;
@@ -138,68 +136,146 @@
   color: #fff !important;
 }
 
+@keyframes jalguru-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .jalguru-dialog {
   position: fixed;
-  inset: 0;
+  inset: auto 16px 16px auto;
   box-sizing: border-box;
-  width: min(68rem, calc(100% - 2rem));
-  height: min(54rem, calc(100% - 2rem));
-  height: min(54rem, calc(100dvh - 2rem));
+  width: min(576px, calc(100% - 32px));
+  height: min(90vh, 780px);
+  height: min(90dvh, 780px);
   max-width: none;
   max-height: none;
-  margin: auto;
+  margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #dbe8f6;
-  border-radius: 1.125rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
   background: #fff;
   color: #10213e;
-  box-shadow: 0 24px 80px #04163155;
+  font-size: 16px;
+  box-shadow: 0 25px 50px -12px rgba(2, 6, 23, 0.35);
 }
 
 .jalguru-dialog[open] {
   display: flex;
   flex-direction: column;
+  animation: jalguru-panel-enter 0.2s ease-out both;
 }
 
 .jalguru-dialog::backdrop {
-  background: #06182bcc;
+  background: rgba(2, 6, 23, 0.5);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .jalguru-dialog__bar {
+  box-sizing: border-box;
   display: flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1rem;
-  border-bottom: 1px solid #dbe8f6;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #f0f9ff 100%);
 }
 
 .jalguru-dialog__title {
-  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  color: inherit;
-  font-size: 1.125rem;
+  padding: 0;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jalguru-dialog__dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 0 2px #d1fae5;
 }
 
 .jalguru-dialog__external {
-  background: #fff;
-  color: #084790;
-  min-height: 40px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.jalguru-dialog__external:hover,
+.jalguru-dialog__external:focus-visible {
+  background: #f8fafc;
+  border-color: #a7f3d0;
+  color: #047857;
+  text-decoration: none;
 }
 
 .jalguru-dialog__close {
-  width: 44px;
-  height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: #eef6ff;
-  color: #10213e;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
   cursor: pointer;
-  font-size: 1.5rem;
+  font-size: 20px;
   line-height: 1;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.jalguru-dialog__close:hover,
+.jalguru-dialog__close:focus-visible {
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .jalguru-dialog__frame {
@@ -210,12 +286,14 @@
   border: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 639px) {
   .jalguru-dialog {
-    width: calc(100% - 1rem);
-    height: calc(100% - 1rem);
-    height: calc(100dvh - 1rem);
-    border-radius: 0.85rem;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
   }
 
   .jalguru-dialog__bar {
@@ -224,6 +302,39 @@
 
   .jalguru-dialog__external {
     padding-inline: 0.6rem;
+  }
+}
+
+.jalguru-floating-launcher {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #047857;
+  color: #fff;
+  font-family: sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+}
+
+.jalguru-floating-launcher:hover,
+.jalguru-floating-launcher:focus-visible {
+  background: #065f46;
+  color: #fff;
+  text-decoration: none;
+}
+
+@media (min-width: 640px) {
+  .jalguru-floating-launcher {
+    right: 1.5rem;
+    bottom: 1.5rem;
   }
 }
 
@@ -376,7 +487,93 @@ html:has(.jalguru-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jalguru-services__card {
+  .jalguru-services__card,
+  .jalguru-launch--hero-primary,
+  .jalguru-floating-cta {
     transition: none;
+  }
+
+  .jalguru-dialog[open] {
+    animation: none;
+  }
+}
+
+.jalguru-launch__avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #fff;
+  flex: 0 0 auto;
+}
+
+.jalguru-launch--hero-primary {
+  gap: 0.6rem;
+  min-height: 50px;
+  padding: 12px 26px;
+  border-color: #098352;
+  background: linear-gradient(135deg, #084790 0%, #098352 100%);
+  box-shadow: 0 10px 24px rgba(8, 71, 144, 0.28);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.jalguru-launch--hero-primary:hover,
+.jalguru-launch--hero-primary:focus-visible {
+  background: linear-gradient(135deg, #073675 0%, #076b43 100%);
+  border-color: #076b43;
+  box-shadow: 0 14px 28px rgba(8, 71, 144, 0.36);
+  transform: translateY(-1px);
+  color: #fff;
+}
+
+.jalguru-floating-cta {
+  position: fixed;
+  right: 20px;
+  bottom: 76px;
+  z-index: 9990;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.6rem 1.15rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #084790 0%, #098352 100%);
+  box-shadow: 0 12px 28px rgba(12, 18, 31, 0.28);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.jalguru-floating-cta:hover,
+.jalguru-floating-cta:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(12, 18, 31, 0.36);
+  color: #fff;
+  text-decoration: none;
+}
+
+.jalguru-floating-cta:focus-visible {
+  outline: 2px solid #098352;
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .jalguru-launch--hero-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .jalguru-floating-cta {
+    right: 14px;
+    bottom: 68px;
+    padding: 0.55rem 1rem;
+    font-size: 0.875rem;
   }
 }
