@@ -134,22 +134,24 @@ CREATE TABLE IF NOT EXISTS troubleshooting_chart (
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS problem_category TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS media_files JSONB NOT NULL DEFAULT '[]'::jsonb;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS original_text TEXT NOT NULL DEFAULT '';
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS translated_text TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS detected_language TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS plant_size TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS location TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS industry TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS expert_requested BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS expert_requested_at TIMESTAMPTZ;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS expert_messages JSONB NOT NULL DEFAULT '[]'::jsonb;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS ip_country TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS ip_city TEXT;
-ALTER TABLE leads ADD COLUMN IF NOT EXISTS ip_address TEXT;
 """
+
+_LEADS_EXTRA_COLUMNS = [
+    ("problem_category", "TEXT"),
+    ("media_files", "JSONB NOT NULL DEFAULT '[]'::jsonb"),
+    ("original_text", "TEXT NOT NULL DEFAULT ''"),
+    ("translated_text", "TEXT"),
+    ("detected_language", "TEXT"),
+    ("plant_size", "TEXT"),
+    ("location", "TEXT"),
+    ("industry", "TEXT"),
+    ("expert_requested", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("expert_requested_at", "TIMESTAMPTZ"),
+    ("expert_messages", "JSONB NOT NULL DEFAULT '[]'::jsonb"),
+    ("ip_country", "TEXT"),
+    ("ip_city", "TEXT"),
+    ("ip_address", "TEXT"),
+]
 
 DEFAULT_TROUBLESHOOTING_ROWS = [
     {
@@ -302,23 +304,44 @@ class Database:
         def _init() -> ConnectionPool:
             pool = ConnectionPool(conninfo=conninfo, min_size=1, max_size=5, open=True)
             with pool.connection() as conn:
-                conn.execute(SCHEMA_SQL)
-                for row in DEFAULT_TROUBLESHOOTING_ROWS:
-                    conn.execute(
-                        """
-                        INSERT INTO troubleshooting_chart (id, title, explanation, case_studies, video_url, is_default)
-                        VALUES (%s, %s, %s, %s::jsonb, %s, %s)
-                        ON CONFLICT (id) DO NOTHING
-                        """,
-                        (
-                            row["id"],
-                            row["title"],
-                            row["explanation"],
-                            json.dumps(row["caseStudies"]),
-                            row.get("videoUrl"),
-                            bool(row.get("isDefault", False)),
-                        ),
-                    )
+                existing_tables = {
+                    r[0]
+                    for r in conn.execute(
+                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+                    ).fetchall()
+                }
+                if "leads" not in existing_tables or "troubleshooting_chart" not in existing_tables:
+                    conn.execute(SCHEMA_SQL)
+
+                existing_cols = {
+                    r[0]
+                    for r in conn.execute(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_schema = 'public' AND table_name = 'leads'"
+                    ).fetchall()
+                }
+                for col_name, col_def in _LEADS_EXTRA_COLUMNS:
+                    if col_name not in existing_cols:
+                        conn.execute(f"ALTER TABLE leads ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+
+                chart_count = conn.execute("SELECT COUNT(*) FROM troubleshooting_chart").fetchone()[0]
+                if chart_count == 0:
+                    for row in DEFAULT_TROUBLESHOOTING_ROWS:
+                        conn.execute(
+                            """
+                            INSERT INTO troubleshooting_chart (id, title, explanation, case_studies, video_url, is_default)
+                            VALUES (%s, %s, %s, %s::jsonb, %s, %s)
+                            ON CONFLICT (id) DO NOTHING
+                            """,
+                            (
+                                row["id"],
+                                row["title"],
+                                row["explanation"],
+                                json.dumps(row["caseStudies"]),
+                                row.get("videoUrl"),
+                                bool(row.get("isDefault", False)),
+                            ),
+                        )
             return pool
 
         self.pool = await asyncio.to_thread(_init)
