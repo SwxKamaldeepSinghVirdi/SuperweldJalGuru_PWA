@@ -52,6 +52,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
   const [dateFilter, setDateFilter] = useState<'all' | '24h' | '7d'>('all');
   const [selectedLead, setSelectedLead] = useState<LeadRecord | null>(null);
   const [retranslating, setRetranslating] = useState(false);
+  const [tagUpdating, setTagUpdating] = useState(false);
 
   // KB editor states
   const [kbSubTab, setKbSubTab] = useState<'problems' | 'products' | 'questions' | 'comics' | 'history'>('problems');
@@ -229,19 +230,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
   }
 
   async function updateLeadTag(id: string, problemCategory: QueryProblemCategory | '') {
-    if (!token) return;
-    const res = await fetch(`/api/admin/leads/${id}/tag`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ problemCategory: problemCategory || null })
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
-      if (selectedLead?.id === id) setSelectedLead(data.lead);
+    if (!token || tagUpdating) return;
+    setTagUpdating(true);
+    try {
+      const res = await fetch(`/api/admin/leads/${id}/tag`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ problemCategory: problemCategory || null })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
+        if (selectedLead?.id === id) setSelectedLead(data.lead);
+      }
+    } finally {
+      setTagUpdating(false);
     }
   }
 
@@ -903,28 +909,50 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                 </div>
 
                 {/* Tag problem category & send matched case study */}
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Tag Problem Category
-                    </label>
-                    <select
-                      value={selectedLead.problemCategory || ''}
-                      onChange={(e) =>
-                        void updateLeadTag(
-                          selectedLead.id,
-                          (e.target.value || '') as QueryProblemCategory | ''
-                        )
-                      }
-                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    >
-                      <option value="">Untagged</option>
-                      <option value="settling">Settling</option>
-                      <option value="foam">Foam</option>
-                      <option value="odour">Odour</option>
-                      <option value="high_cod">High COD</option>
-                      <option value="other">Other</option>
-                    </select>
+                <div className="relative rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50 space-y-2">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Tag Problem Category
+                      </span>
+                      {tagUpdating && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                          <span>Updating...</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tag Problem Category">
+                      {(
+                        [
+                          { id: '', label: 'Untagged' },
+                          { id: 'settling', label: 'Settling' },
+                          { id: 'foam', label: 'Foam' },
+                          { id: 'odour', label: 'Odour' },
+                          { id: 'high_cod', label: 'High COD' },
+                          { id: 'other', label: 'Other' }
+                        ] as const
+                      ).map((opt) => {
+                        const active = (selectedLead.problemCategory || '') === opt.id;
+                        return (
+                          <button
+                            key={opt.id || 'untagged'}
+                            type="button"
+                            disabled={tagUpdating}
+                            onClick={() => void updateLeadTag(selectedLead.id, opt.id as QueryProblemCategory | '')}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              tagUpdating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                            } ${
+                              active
+                                ? 'border-sky-600 bg-sky-600 text-white'
+                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   {selectedLead.phone && (
                     <a
