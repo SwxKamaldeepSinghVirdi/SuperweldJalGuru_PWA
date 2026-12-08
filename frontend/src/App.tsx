@@ -205,8 +205,8 @@ export default function App() {
 
   if (activeView === 'query' && isEmbedMode()) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <QueryToolForm />
+      <div className="h-dvh w-full overflow-hidden flex flex-col bg-[#eaf5fd] text-[#0b2a52]">
+        <QueryToolForm embedded />
       </div>
     );
   }

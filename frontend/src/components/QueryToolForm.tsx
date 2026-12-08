@@ -15,10 +15,19 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import guruHero from '../assets/images/jalguru-ui/guru_hero.png';
+import icoAttach from '../assets/images/jalguru-ui/ico_attach_t.png';
+import icoCloud from '../assets/images/jalguru-ui/ico_cloud_t.png';
+import icoImage from '../assets/images/jalguru-ui/ico_image_t.png';
+import icoShield from '../assets/images/jalguru-ui/ico_shield_t.png';
+import icoVideo from '../assets/images/jalguru-ui/ico_video_t.png';
+import icoVoice from '../assets/images/jalguru-ui/ico_voice_t.png';
+import logoDrop from '../assets/images/jalguru-ui/logo_drop.png';
+import superweldPoweredLogo from '../assets/images/jalguru-ui/superweld-powered-logo.png';
 import { uploadMediaToCloudinary } from '../lib/mediaUpload';
 import { QUERY_TRANSLATIONS } from '../lib/queryTranslations';
-import { isCaptchaEnabled, RecaptchaWidget } from './RecaptchaWidget';
 import { QueryConfirmationView } from './QueryConfirmationView';
+import { isCaptchaEnabled, RecaptchaWidget } from './RecaptchaWidget';
 import type {
   QueryLeadResponse,
   QueryMediaFile,
@@ -41,7 +50,7 @@ const AudioPreviewTile: React.FC<{ src: string; title: string }> = ({ src, title
   return (
     <div
       title={title}
-      className="relative flex h-20 w-20 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+      className="relative flex h-16 w-16 flex-col items-center justify-center rounded-2xl border border-[#cfe3f5] bg-white shadow-xs"
     >
       <audio
         ref={audioRef}
@@ -55,19 +64,23 @@ const AudioPreviewTile: React.FC<{ src: string; title: string }> = ({ src, title
         type="button"
         aria-label={playing ? 'Pause audio' : 'Play audio'}
         onClick={togglePlay}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500 text-white shadow-xs transition-colors hover:bg-amber-600 cursor-pointer"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-white shadow-xs transition-colors hover:bg-amber-600 cursor-pointer"
       >
-        {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+        {playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
       </button>
-      <span className="mt-1 inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-        <FileAudio className="h-3 w-3 text-amber-600" />
+      <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#0b2a52]">
+        <FileAudio className="h-2.5 w-2.5 text-amber-600" />
         Audio
       </span>
     </div>
   );
 };
 
-export const QueryToolForm: React.FC = () => {
+export interface QueryToolFormProps {
+  embedded?: boolean;
+}
+
+export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }) => {
   const language = 'en' as const;
   const t = QUERY_TRANSLATIONS[language];
   const dir = 'ltr';
@@ -87,7 +100,7 @@ export const QueryToolForm: React.FC = () => {
   const [submittedResult, setSubmittedResult] = useState<QueryLeadResponse | null>(null);
 
   // Audio recording & media file input refs
-  const WAVE_BAR_COUNT = 48;
+  const WAVE_BAR_COUNT = 44;
   const [recording, setRecording] = useState(false);
   const [waveformBars, setWaveformBars] = useState<number[]>(() => Array(WAVE_BAR_COUNT).fill(12));
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
@@ -100,7 +113,9 @@ export const QueryToolForm: React.FC = () => {
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const attachInputRef = useRef<HTMLInputElement | null>(null);
   const attachMenuRef = useRef<HTMLDivElement | null>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
   const hasComposerMedia = mediaFiles.length > 0 || uploadPct !== null;
 
   function cleanupAudioAnalyzer() {
@@ -155,6 +170,7 @@ export const QueryToolForm: React.FC = () => {
     try {
       const uploaded = await uploadMediaToCloudinary(file, setUploadPct);
       setMediaFiles((prev) => [...prev, uploaded]);
+      textInputRef.current?.focus();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -194,7 +210,7 @@ export const QueryToolForm: React.FC = () => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       rec.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream.getTracks().forEach((track) => track.stop());
         cleanupAudioAnalyzer();
         if (discardRecordingRef.current) {
           chunksRef.current = [];
@@ -205,7 +221,6 @@ export const QueryToolForm: React.FC = () => {
         await handleFileSelected(file);
       };
 
-      // Drive live waveform bars from microphone input
       try {
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         const ctx = new AudioCtx();
@@ -324,7 +339,7 @@ export const QueryToolForm: React.FC = () => {
 
   if (submittedResult) {
     return (
-      <div className="pt-4">
+      <div className={embedded ? 'h-full overflow-y-auto bg-white p-3 dark:bg-slate-950' : 'pt-4'}>
         <QueryConfirmationView
           result={submittedResult}
           language={language}
@@ -346,32 +361,24 @@ export const QueryToolForm: React.FC = () => {
   }
 
   return (
-    <div dir={dir} lang={language} className="mx-auto max-w-xl px-4 py-6">
-      <div className="mb-5 text-center">
-        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-          {t.formTitle}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          {t.formSubtitle}
-        </p>
-      </div>
+    <div dir={dir} lang={language} className={embedded ? 'h-full w-full flex flex-col' : 'px-3 py-5 sm:px-4 sm:py-8'}>
+      <section className={embedded ? 'jg-panel jg-panel--embedded' : 'jg-panel'} aria-label="JAL GURU wastewater assistant">
+        {/* Header with wave + green swoosh */}
+        <header className="jg-head">
+          <img className="jg-logo" src={logoDrop} alt="" />
+          <div>
+            <h1 className="jg-title">
+              JAL <b>GURU</b>
+            </h1>
+            <p className="jg-tag">Ask • Share • Get Expert Help</p>
+          </div>
+        </header>
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
-        {step === 'compose' && (
-          <>
-            {/* Minimalist Pill Problem & Media Composer */}
-            <div className="space-y-2.5">
-          <label
-            htmlFor="query-text"
-            className="block text-sm font-semibold text-slate-900 dark:text-white"
-          >
-            {t.step2Text} <span className="text-red-600">*</span>
-          </label>
+        {/* Guru artwork overlapping header & greeting */}
+        {step === 'compose' && <img className="jg-hero" src={guruHero} alt="" />}
 
-          {/* Hidden File Inputs (avoids native "No file chosen" text) */}
+        <form onSubmit={handleSubmit} className="flex flex-1 min-h-0 flex-col">
+          {/* Hidden file inputs */}
           <input
             ref={photoInputRef}
             type="file"
@@ -407,361 +414,390 @@ export const QueryToolForm: React.FC = () => {
               e.target.value = '';
             }}
           />
+          <input
+            ref={attachInputRef}
+            type="file"
+            accept="image/*,video/*,audio/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFileSelected(f);
+              e.target.value = '';
+            }}
+          />
 
-          {(() => {
-            const attachMenu = (
-              <div ref={attachMenuRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label="Add photo, video, or audio"
-                  aria-expanded={attachMenuOpen}
-                  onClick={() => setAttachMenuOpen((prev) => !prev)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-                >
-                  <Plus className="h-5 w-5" />
-                </button>
+          {step === 'compose' && (
+            <>
+              <div className="jg-body">
+                <div className="jg-greet">
+                  <strong className="hi">Namaste! 🙏</strong>
+                  <p>
+                    I&apos;m <b>JAL GURU</b>, your wastewater expert assistant.
+                  </p>
+                  <p>Tell me what you are seeing, or upload a photo, video or voice.</p>
+                </div>
 
-                {attachMenuOpen && (
-                  <div className="absolute left-0 top-11 z-20 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                <div className="jg-share">
+                  <h2>
+                    <img src={icoCloud} alt="" />
+                    Share Your Query <small>(Optional)</small>
+                  </h2>
+                  <div className="jg-tiles">
                     <button
+                      className="jg-tile"
                       type="button"
-                      onClick={() => {
-                        setAttachMenuOpen(false);
-                        photoInputRef.current?.click();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-sky-50 hover:text-sky-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                      onClick={() => photoInputRef.current?.click()}
                     >
-                      <Camera className="h-4 w-4 shrink-0 text-sky-600" />
-                      <span>{t.takePhoto}</span>
+                      <img src={icoImage} alt="" />
+                      Upload Image
                     </button>
                     <button
+                      className="jg-tile"
                       type="button"
-                      onClick={() => {
-                        setAttachMenuOpen(false);
-                        videoInputRef.current?.click();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-indigo-50 hover:text-indigo-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                      onClick={() => videoInputRef.current?.click()}
                     >
-                      <Video className="h-4 w-4 shrink-0 text-indigo-600" />
-                      <span>{t.uploadVideo}</span>
+                      <img src={icoVideo} alt="" />
+                      Upload Video
                     </button>
                     <button
+                      className="jg-tile"
                       type="button"
-                      onClick={() => {
-                        setAttachMenuOpen(false);
-                        audioInputRef.current?.click();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-amber-50 hover:text-amber-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                      onClick={() => audioInputRef.current?.click()}
                     >
-                      <FileAudio className="h-4 w-4 shrink-0 text-amber-600" />
-                      <span>Upload Audio</span>
+                      <img src={icoVoice} alt="" />
+                      Upload Voice
+                    </button>
+                    <button
+                      className="jg-tile"
+                      type="button"
+                      onClick={() => attachInputRef.current?.click()}
+                    >
+                      <img src={icoAttach} alt="" />
+                      Attach File
                     </button>
                   </div>
-                )}
+                </div>
+
+                <div className="jg-or">Or describe your issue</div>
               </div>
-            );
 
-            const textareaEl = (
-              <textarea
-                id="query-text"
-                rows={1}
-                value={descriptionText}
-                onChange={(e) => setDescriptionText(e.target.value)}
-                onInput={(e) => {
-                  const el = e.currentTarget;
-                  el.style.height = 'auto';
-                  el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
-                }}
-                placeholder={t.textPlaceholder}
-                className="max-h-24 w-full flex-1 resize-none border-0 bg-transparent py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
-              />
-            );
+              {/* Composer */}
+              <div className="jg-comp pb-5">
+                {hasComposerMedia && (
+                  <div className="mb-2.5 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white/90 px-3 py-2.5 shadow-xs">
+                    {mediaFiles.map((m, idx) => (
+                      <div key={m.publicId} className="relative group">
+                        {m.mediaKind === 'photo' && (
+                          <button
+                            type="button"
+                            aria-label={`Preview ${m.originalName || 'photo'}`}
+                            onClick={() => setPreviewMedia(m)}
+                            className="block h-16 w-16 overflow-hidden rounded-2xl border border-[#cfe3f5] transition-transform hover:scale-[1.03] cursor-pointer"
+                          >
+                            <img
+                              src={m.webpUrl || m.secureUrl}
+                              alt={m.originalName || 'Uploaded photo'}
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        )}
 
-            const micBtn = (
-              <button
-                type="button"
-                aria-label={t.recordVoice}
-                title={t.recordVoice}
-                onClick={startAudioRecording}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
-              >
-                <Mic className="h-5 w-5 shrink-0" />
-              </button>
-            );
+                        {m.mediaKind === 'video' && (
+                          <button
+                            type="button"
+                            aria-label={`Preview ${m.originalName || 'video'}`}
+                            onClick={() => setPreviewMedia(m)}
+                            className="relative block h-16 w-16 overflow-hidden rounded-2xl border border-[#cfe3f5] bg-slate-900 transition-transform hover:scale-[1.03] cursor-pointer"
+                          >
+                            <video
+                              src={m.secureUrl}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="h-full w-full object-cover"
+                            />
+                            <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded-md bg-black/70 px-1 py-0.5 text-[9px] font-semibold text-white">
+                              <Video className="h-2.5 w-2.5" />
+                              Video
+                            </span>
+                          </button>
+                        )}
 
-            const recordingBar = (
-              <div className="relative flex w-full items-center gap-3">
-                {/* Left Cancel ('×') Button */}
-                <button
-                  type="button"
-                  aria-label="Cancel recording"
-                  title="Cancel recording"
-                  onClick={cancelAudioRecording}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-
-                {/* Center Full-Width Live Waveform */}
-                <div className="flex h-7 flex-1 items-center justify-between gap-0.5 overflow-hidden px-1" aria-hidden="true">
-                  {waveformBars.map((heightPct, idx) => (
-                    <span
-                      key={idx}
-                      className="w-0.5 shrink-0 rounded-full bg-slate-500 transition-all duration-75 dark:bg-slate-400"
-                      style={{ height: `${Math.max(12, heightPct)}%` }}
-                    />
-                  ))}
-                </div>
-
-                {/* Right Stop ('■') Button with hover/focus 'Stop recording' badge */}
-                <div className="group relative shrink-0">
-                  <span className="pointer-events-none absolute -top-10 right-0 whitespace-nowrap rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-slate-100 dark:text-slate-900">
-                    {t.stopRecording}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t.stopRecording}
-                    title={t.stopRecording}
-                    onClick={stopAudioRecording}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-900 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700 cursor-pointer"
-                  >
-                    <Square className="h-3.5 w-3.5 fill-current" />
-                  </button>
-                </div>
-              </div>
-            );
-
-            if (!hasComposerMedia) {
-              return (
-                <div className="relative flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
-                  {recording ? (
-                    recordingBar
-                  ) : (
-                    <>
-                      {attachMenu}
-                      {textareaEl}
-                      {micBtn}
-                    </>
-                  )}
-                </div>
-              );
-            }
-
-            return (
-              <div className="rounded-3xl border border-slate-200 bg-white shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
-                {/* Inline Media Previews */}
-                <div className="flex flex-wrap items-center gap-2.5 px-3.5 pt-3.5">
-                  {mediaFiles.map((m, idx) => (
-                    <div key={m.publicId} className="relative group">
-                      {m.mediaKind === 'photo' && (
-                        <button
-                          type="button"
-                          aria-label={`Preview ${m.originalName || 'photo'}`}
-                          onClick={() => setPreviewMedia(m)}
-                          className="block h-20 w-20 overflow-hidden rounded-2xl border border-slate-200 transition-transform hover:scale-[1.02] dark:border-slate-700 cursor-pointer"
-                        >
-                          <img
-                            src={m.webpUrl || m.secureUrl}
-                            alt={m.originalName || 'Uploaded photo'}
-                            className="h-full w-full object-cover"
-                          />
-                        </button>
-                      )}
-
-                      {m.mediaKind === 'video' && (
-                        <button
-                          type="button"
-                          aria-label={`Preview ${m.originalName || 'video'}`}
-                          onClick={() => setPreviewMedia(m)}
-                          className="relative block h-20 w-20 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 transition-transform hover:scale-[1.02] dark:border-slate-700 cursor-pointer"
-                        >
-                          <video
+                        {m.mediaKind === 'audio' && (
+                          <AudioPreviewTile
                             src={m.secureUrl}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="h-full w-full object-cover"
+                            title={m.originalName || 'Voice Note'}
                           />
-                          <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                            <Video className="h-3 w-3" />
-                            Video
-                          </span>
-                        </button>
-                      )}
+                        )}
 
-                      {m.mediaKind === 'audio' && (
-                        <AudioPreviewTile
-                          src={m.secureUrl}
-                          title={m.originalName || 'Voice Note'}
-                        />
-                      )}
+                        <button
+                          type="button"
+                          aria-label="Remove attachment"
+                          onClick={() => setMediaFiles((prev) => prev.filter((_, i) => i !== idx))}
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0b2a52] text-white shadow-xs transition-colors hover:bg-red-600 cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+
+                    {uploadPct !== null && (
+                      <div
+                        title={`${t.uploading} ${uploadingLabel}`}
+                        className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-2xl border border-[#cfe3f5] bg-[#eaf5fd] text-[#0b4f9c]"
+                      >
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="text-[11px] font-bold">{uploadPct}%</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="jg-row">
+                  {recording ? (
+                    <div className="flex w-full items-center gap-3 px-2 py-2">
+                      <button
+                        type="button"
+                        aria-label="Cancel recording"
+                        title="Cancel recording"
+                        onClick={cancelAudioRecording}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0b2a52] shadow-xs transition-colors hover:bg-slate-100 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+
+                      <div className="flex h-8 flex-1 items-center justify-between gap-0.5 overflow-hidden px-1" aria-hidden="true">
+                        {waveformBars.map((heightPct, idx) => (
+                          <span
+                            key={idx}
+                            className="w-0.5 shrink-0 rounded-full bg-[#0b4f9c] transition-all duration-75"
+                            style={{ height: `${Math.max(12, heightPct)}%` }}
+                          />
+                        ))}
+                      </div>
 
                       <button
                         type="button"
-                        aria-label="Remove attachment"
-                        onClick={() => setMediaFiles((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white shadow-xs transition-colors hover:bg-red-600 dark:bg-slate-700 cursor-pointer"
+                        aria-label={t.stopRecording}
+                        title={t.stopRecording}
+                        onClick={stopAudioRecording}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0b4f9c] text-white shadow-xs transition-colors hover:bg-[#024581] cursor-pointer"
                       >
-                        <X className="h-3 w-3" />
+                        <Square className="h-3.5 w-3.5 fill-current" />
                       </button>
                     </div>
-                  ))}
+                  ) : (
+                    <>
+                      <div className="jg-field">
+                        <div ref={attachMenuRef} className="relative shrink-0">
+                          <button
+                            type="button"
+                            aria-label="Add photo, video, or audio"
+                            aria-expanded={attachMenuOpen}
+                            title="Add photo, video, or audio"
+                            onClick={() => setAttachMenuOpen((prev) => !prev)}
+                            className="flex h-9 w-9 items-center justify-center rounded-full text-[#6b7f95] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
+                          >
+                            <Plus className="h-5 w-5" />
+                          </button>
 
-                  {uploadPct !== null && (
-                    <div
-                      title={`${t.uploading} ${uploadingLabel}`}
-                      className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-2xl border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300"
-                    >
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      <span className="text-[11px] font-bold">{uploadPct}%</span>
-                    </div>
+                          {attachMenuOpen && (
+                            <div className="absolute bottom-12 left-0 z-30 w-48 rounded-2xl border border-[#cfe3f5] bg-white p-1.5 shadow-lg">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAttachMenuOpen(false);
+                                  photoInputRef.current?.click();
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0b2a52] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
+                              >
+                                <Camera className="h-4 w-4 shrink-0 text-[#0267b4]" />
+                                <span>Upload Image</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAttachMenuOpen(false);
+                                  videoInputRef.current?.click();
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0b2a52] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
+                              >
+                                <Video className="h-4 w-4 shrink-0 text-indigo-600" />
+                                <span>Upload Video</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAttachMenuOpen(false);
+                                  audioInputRef.current?.click();
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0b2a52] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
+                              >
+                                <FileAudio className="h-4 w-4 shrink-0 text-amber-600" />
+                                <span>Upload Audio</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <label htmlFor="query-text" className="sr-only">
+                          Your message
+                        </label>
+                        <input
+                          ref={textInputRef}
+                          id="query-text"
+                          type="text"
+                          value={descriptionText}
+                          onChange={(e) => setDescriptionText(e.target.value)}
+                          placeholder="Type your message…"
+                          maxLength={1000}
+                        />
+                        <button
+                          type="button"
+                          aria-label={t.recordVoice}
+                          title={t.recordVoice}
+                          onClick={startAudioRecording}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#6b7f95] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
+                        >
+                          <Mic className="h-5 w-5" />
+                        </button>
+                      </div>
+
+                      <button
+                        className="jg-send"
+                        type="submit"
+                        disabled={uploadPct !== null || recording}
+                        aria-label="Send message"
+                      >
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
+                          <path d="M21.7 2.3a1 1 0 0 0-1-.2L2.9 9.2a1 1 0 0 0 0 1.9l5.6 2.2 2.2 5.6a1 1 0 0 0 1.9 0l7.1-17.8a1 1 0 0 0 0-.8zM9.9 12.5l7-5.2-5.2 7z" />
+                        </svg>
+                      </button>
+                    </>
                   )}
                 </div>
 
-                {recording ? (
-                  <div className="px-2.5 pb-2.5 pt-2">
-                    {recordingBar}
-                  </div>
-                ) : (
-                  <>
-                    {/* Middle Textarea */}
-                    <div className="px-3.5 pt-2">
-                      {textareaEl}
-                    </div>
-
-                    {/* Bottom Action Row */}
-                    <div className="flex items-center justify-between px-2.5 pb-2 pt-1">
-                      {attachMenu}
-                      {micBtn}
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })()}
-            </div>
-
-            {errorMsg && (
-              <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-                {errorMsg}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={uploadPct !== null || recording}
-              className="min-h-12 w-full flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
-            >
-              <Send className="h-4 w-4" />
-              <span>Send</span>
-            </button>
-          </>
-        )}
-
-        {step === 'contact' && (
-          <>
-            {/* Compact summary of Step 1 with Back button */}
-            <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
-              <div className="min-w-0 flex-1 text-xs text-slate-600 dark:text-slate-300">
-                <p className="font-semibold text-slate-900 dark:text-white">Your observation</p>
-                {descriptionText.trim() && (
-                  <p className="mt-0.5 line-clamp-2 break-words">{descriptionText.trim()}</p>
-                )}
-                {mediaFiles.length > 0 && (
-                  <p className="mt-1 text-[11px] font-medium text-sky-700 dark:text-sky-400">
-                    {mediaFiles.length} attachment{mediaFiles.length === 1 ? '' : 's'} ready
+                {errorMsg && (
+                  <p className="mt-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700">
+                    {errorMsg}
                   </p>
                 )}
               </div>
+            </>
+          )}
+
+          {step === 'contact' && (
+            <div className="jg-body pb-5 pt-2">
+              <div className="flex items-start justify-between gap-3 rounded-2xl bg-[#d3eaf6] px-4 py-3">
+                <div className="min-w-0 flex-1 text-xs text-[#0b2a52]">
+                  <p className="font-bold">Your observation</p>
+                  {descriptionText.trim() && (
+                    <p className="mt-0.5 line-clamp-2 break-words">{descriptionText.trim()}</p>
+                  )}
+                  {mediaFiles.length > 0 && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#0b4f9c]">
+                      {mediaFiles.length} attachment{mediaFiles.length === 1 ? '' : 's'} ready
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setStep('compose');
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#cfe3f5] bg-white px-3 py-1 text-xs font-semibold text-[#0b4f9c] transition-colors hover:bg-[#f0f8ff] cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </button>
+              </div>
+
+              <p className="text-xs text-[#0b2a52]/80">
+                Please enter your phone/WhatsApp number or email address so our engineers can reply.
+              </p>
+
+              <div>
+                <label htmlFor="query-phone" className="block text-sm font-semibold text-[#0b2a52]">
+                  {t.step5Phone}
+                </label>
+                <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-[#cfe3f5] bg-white px-4 py-1.5 shadow-xs focus-within:border-[#0b4f9c]">
+                  <Phone className="h-4 w-4 shrink-0 text-[#6b7f95]" />
+                  <input
+                    id="query-phone"
+                    type="tel"
+                    autoFocus
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98XXXXXXXX"
+                    className="min-h-9 w-full border-0 bg-transparent text-sm text-[#0b2a52] placeholder:text-[#8a97a6] focus:outline-none focus:ring-0"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="query-email" className="block text-sm font-semibold text-[#0b2a52]">
+                  {t.emailLabel}
+                </label>
+                <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-[#cfe3f5] bg-white px-4 py-1.5 shadow-xs focus-within:border-[#0b4f9c]">
+                  <Mail className="h-4 w-4 shrink-0 text-[#6b7f95]" />
+                  <input
+                    id="query-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.emailPlaceholder}
+                    className="min-h-9 w-full border-0 bg-transparent text-sm text-[#0b2a52] placeholder:text-[#8a97a6] focus:outline-none focus:ring-0"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-3 rounded-2xl border border-[#cfe3f5] bg-white/80 px-4 py-3 text-xs leading-relaxed text-[#0b2a52] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consentGiven}
+                  onChange={(e) => setConsentGiven(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#cfe3f5] text-[#0b4f9c] accent-[#0b4f9c]"
+                />
+                <span>{t.consentText}</span>
+              </label>
+
+              <RecaptchaWidget
+                onVerify={(token) => setCaptchaToken(token)}
+                onExpire={() => setCaptchaToken('')}
+                onError={() => setCaptchaToken('')}
+                resetKey={captchaResetKey}
+              />
+
+              {errorMsg && (
+                <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+                  {errorMsg}
+                </p>
+              )}
+
               <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg(null);
-                  setStep('compose');
-                }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                type="submit"
+                disabled={submitting || uploadPct !== null || recording}
+                className="min-h-12 w-full flex items-center justify-center gap-2 rounded-full bg-[#0b4f9c] px-6 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#024581] disabled:opacity-60 cursor-pointer"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Edit</span>
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
               </button>
             </div>
+          )}
+        </form>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Please enter your phone/WhatsApp number or email address so our engineers can reply.
-            </p>
-
-            {/* Phone or WhatsApp */}
-            <div>
-              <label htmlFor="query-phone" className="block text-sm font-semibold text-slate-900 dark:text-white">
-                {t.step5Phone}
-              </label>
-              <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
-                <Phone className="h-4 w-4 shrink-0 text-slate-400" />
-                <input
-                  id="query-phone"
-                  type="tel"
-                  autoFocus
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98XXXXXXXX"
-                  className="min-h-9 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
-                />
-              </div>
-            </div>
-
-            {/* Email */}
-            <div>
-              <label htmlFor="query-email" className="block text-sm font-semibold text-slate-900 dark:text-white">
-                {t.emailLabel}
-              </label>
-              <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
-                <Mail className="h-4 w-4 shrink-0 text-slate-400" />
-                <input
-                  id="query-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.emailPlaceholder}
-                  className="min-h-9 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
-                />
-              </div>
-            </div>
-
-            {/* Privacy Consent */}
-            <label className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={consentGiven}
-                onChange={(e) => setConsentGiven(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-sky-600 accent-sky-600"
-              />
-              <span>{t.consentText}</span>
-            </label>
-
-            <RecaptchaWidget
-              onVerify={(token) => setCaptchaToken(token)}
-              onExpire={() => setCaptchaToken('')}
-              onError={() => setCaptchaToken('')}
-              resetKey={captchaResetKey}
-            />
-
-            {errorMsg && (
-              <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-                {errorMsg}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting || uploadPct !== null || recording}
-              className="min-h-12 w-full flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
-            </button>
-          </>
-        )}
-      </form>
+        {/* Footer */}
+        <footer className="jg-foot">
+          <span className="safe">
+            <img src={icoShield} alt="" />
+            Your information is safe with us
+          </span>
+          <span className="pw">
+            <span>Powered by</span>
+            <img src={superweldPoweredLogo} alt="SuperWeld Eco-Solutions" />
+          </span>
+        </footer>
+      </section>
 
       {/* Photo & Video Lightbox Popup */}
       {previewMedia && (
