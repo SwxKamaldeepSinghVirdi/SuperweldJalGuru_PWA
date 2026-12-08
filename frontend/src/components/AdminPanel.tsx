@@ -9,6 +9,8 @@ import type {
   KnowledgeBasePayload,
   LeadRecord,
   LeadStatus,
+  LeadSummary,
+  PaginatedLeadsResponse,
   PlantType,
   ProblemItem,
   ProductItem,
@@ -31,8 +33,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('leads');
-  const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [leads, setLeads] = useState<LeadSummary[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
+  const [leadsPage, setLeadsPage] = useState(1);
+  const leadsPageSize = 25;
+  const [leadsTotal, setLeadsTotal] = useState(0);
+  const [leadsTotalPages, setLeadsTotalPages] = useState(1);
+  const [loadedTabs, setLoadedTabs] = useState<Record<string, boolean>>({});
   const [sessions, setSessions] = useState<DiagnosisSessionRecord[]>([]);
   const [sessionContactFilter, setSessionContactFilter] = useState<'all' | 'with_contact' | 'without_contact'>('all');
   const [notifyEmail, setNotifyEmail] = useState('');
@@ -46,12 +53,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
 
   // Lead CRM filters
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | LeadStatus>('all');
-  const [plantFilter, setPlantFilter] = useState<string>('all');
   const [productFilter, setProductFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'all' | '24h' | '7d'>('all');
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [selectedLead, setSelectedLead] = useState<LeadRecord | null>(null);
-  const [retranslating, setRetranslating] = useState(false);
+  const [leadDetailLoading, setLeadDetailLoading] = useState(false);
+  const [transcribingAudioId, setTranscribingAudioId] = useState<string | null>(null);
   const [tagUpdating, setTagUpdating] = useState(false);
 
   // KB editor states
@@ -69,63 +78,156 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
       .catch(() => setAuthStatus({ configured: false, usingEnvPasscode: false }));
   }, []);
 
+  async function fetchLeadsPage(
+    authToken: string,
+    opts?: { page?: number; search?: string; status?: string; product?: string; dateRange?: string }
+  ) {
+    const page = opts?.page ?? leadsPage;
+    const search = opts?.search ?? debouncedSearch;
+    const status = opts?.status ?? statusFilter;
+    const product = opts?.product ?? productFilter;
+    const dateRange = opts?.dateRange ?? dateFilter;
+
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(leadsPageSize)
+    });
+    if (search.trim()) params.set('search', search.trim());
+    if (status && status !== 'all') params.set('status', status);
+    if (product && product !== 'all') params.set('product', product);
+    if (dateRange && dateRange !== 'all') params.set('dateRange', dateRange);
+
+    setLeadsLoading(true);
+    try {
+      const res = await fetch(`/api/admin/leads?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+      if (!res.ok) return;
+      const d = (await res.json()) as PaginatedLeadsResponse;
+      setLeads(d.leads || []);
+      setLeadsTotal(d.total ?? 0);
+      setLeadsPage(d.page ?? page);
+      setLeadsTotalPages(d.totalPages ?? 1);
+    } finally {
+      setLeadsLoading(false);
+    }
+  }
+
+  async function openLeadDetail(leadId: string, authToken?: string) {
+    const t = authToken || token;
+    if (!t) return;
+    setSelectedLeadId(leadId);
+    setLeadDetailLoading(true);
+    try {
+      const res = await fetch(`/api/admin/leads/${leadId}`, {
+        headers: { Authorization: `Bearer ${t}` }
+      });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d.lead) {
+        setSelectedLead(d.lead as LeadRecord);
+      }
+    } finally {
+      setLeadDetailLoading(false);
+    }
+  }
+
+  function syncLeadSummaryFromDetail(fullLead: LeadRecord) {
+    setLeads((prev) =>
+      prev.map((item) =>
+        item.id === fullLead.id
+          ? {
+              ...item,
+              status: fullLead.status,
+              problemCategory: fullLead.problemCategory,
+              originalText: fullLead.originalText ?? item.originalText,
+              translatedText: fullLead.translatedText ?? item.translatedText,
+              detectedLanguage: fullLead.detectedLanguage ?? item.detectedLanguage,
+              expertRequested: fullLead.expertRequested ?? item.expertRequested,
+              primaryDiagnosis: fullLead.report?.primaryDiagnosis ?? item.primaryDiagnosis,
+              mediaCount: (fullLead.mediaFiles || []).length || (fullLead.photoThumbnails || []).length || item.mediaCount
+            }
+          : item
+      )
+    );
+    if (selectedLead?.id === fullLead.id) {
+      setSelectedLead(fullLead);
+    }
+  }
+
+  async function loadTabData(tab: AdminTab, authToken: string) {
+    if (loadedTabs[tab]) return;
+    const headers = { Authorization: `Bearer ${authToken}` };
+    if (tab === 'sessions') {
+      const res = await fetch('/api/admin/sessions', { headers });
+      if (res.ok) {
+        const d = await res.json();
+        setSessions(d.sessions || []);
+        setLoadedTabs((prev) => ({ ...prev, sessions: true }));
+      }
+    } else if (tab === 'kb') {
+      const res = await fetch('/api/admin/kb', { headers });
+      if (res.ok) {
+        const d = await res.json();
+        setKb(d.kb || null);
+        setVersionHistory(d.versionHistory || []);
+        setLoadedTabs((prev) => ({ ...prev, kb: true }));
+      }
+    } else if (tab === 'chart') {
+      const res = await fetch('/api/admin/troubleshooting-chart', { headers });
+      if (res.ok) {
+        const d = await res.json();
+        setChartItems(d.items || []);
+        setLoadedTabs((prev) => ({ ...prev, chart: true }));
+      }
+    } else if (tab === 'analytics') {
+      const res = await fetch('/api/admin/analytics', { headers });
+      if (res.ok) {
+        const d = await res.json();
+        setAnalytics(d.analytics || null);
+        setAiCallsCount(d.aiCallsCount || 0);
+        setLoadedTabs((prev) => ({ ...prev, analytics: true }));
+      }
+    }
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (!token) return;
+    void fetchLeadsPage(token, { page: leadsPage });
+  }, [token, leadsPage, debouncedSearch, statusFilter, productFilter, dateFilter]);
+
+  useEffect(() => {
+    if (!token || activeTab === 'leads') return;
+    void loadTabData(activeTab, token);
+  }, [token, activeTab]);
+
   async function loadAdminData(authToken: string) {
     const headers = { Authorization: `Bearer ${authToken}` };
-    setLeadsLoading(true);
+    const targetLeadId = new URLSearchParams(window.location.search).get('leadId');
 
-    const leadsPromise = fetch('/api/admin/leads', { headers })
-      .then(async (res) => {
-        if (!res.ok) return;
-        const d = await res.json();
-        const loadedLeads = (d.leads || []) as LeadRecord[];
-        setLeads(loadedLeads);
-        const targetLeadId = new URLSearchParams(window.location.search).get('leadId');
-        if (targetLeadId) {
-          const match = loadedLeads.find((item) => item.id === targetLeadId);
-          if (match) {
-            setActiveTab('leads');
-            setSelectedLead(match);
-          }
-        }
-      })
-      .finally(() => setLeadsLoading(false));
-
-    const otherPromises = Promise.all([
+    const tasks: Promise<void>[] = [
+      fetchLeadsPage(authToken, { page: 1 }),
       fetch('/api/admin/settings', { headers }).then(async (res) => {
         if (res.ok) {
           const d = await res.json();
           setNotifyEmail(d.notifyTeamEmail || '');
         }
-      }),
-      fetch('/api/admin/troubleshooting-chart', { headers }).then(async (res) => {
-        if (res.ok) {
-          const d = await res.json();
-          setChartItems(d.items || []);
-        }
-      }),
-      fetch('/api/admin/sessions', { headers }).then(async (res) => {
-        if (res.ok) {
-          const d = await res.json();
-          setSessions(d.sessions || []);
-        }
-      }),
-      fetch('/api/admin/kb', { headers }).then(async (res) => {
-        if (res.ok) {
-          const d = await res.json();
-          setKb(d.kb || null);
-          setVersionHistory(d.versionHistory || []);
-        }
-      }),
-      fetch('/api/admin/analytics', { headers }).then(async (res) => {
-        if (res.ok) {
-          const d = await res.json();
-          setAnalytics(d.analytics || null);
-          setAiCallsCount(d.aiCallsCount || 0);
-        }
       })
-    ]);
+    ];
 
-    await Promise.all([leadsPromise, otherPromises]);
+    if (targetLeadId) {
+      setActiveTab('leads');
+      tasks.push(openLeadDetail(targetLeadId, authToken));
+    }
+
+    await Promise.all(tasks);
   }
 
   async function saveNotifyEmail(e: React.FormEvent) {
@@ -195,8 +297,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
     });
     if (res.ok) {
       const data = await res.json();
-      setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
-      if (selectedLead?.id === id) setSelectedLead(data.lead);
+      if (data.lead) syncLeadSummaryFromDetail(data.lead as LeadRecord);
     }
   }
 
@@ -208,7 +309,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
     });
     if (res.ok) {
       setLeads((prev) => prev.filter((l) => l.id !== id));
-      if (selectedLead?.id === id) setSelectedLead(null);
+      setLeadsTotal((prev) => Math.max(0, prev - 1));
+      if (selectedLeadId === id || selectedLead?.id === id) {
+        setSelectedLeadId(null);
+        setSelectedLead(null);
+      }
     }
   }
 
@@ -243,35 +348,55 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
       });
       if (res.ok) {
         const data = await res.json();
-        setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
-        if (selectedLead?.id === id) setSelectedLead(data.lead);
+        if (data.lead) syncLeadSummaryFromDetail(data.lead as LeadRecord);
       }
     } finally {
       setTagUpdating(false);
     }
   }
 
-  async function retranslateLead(id: string) {
-    if (!token || retranslating) return;
-    setRetranslating(true);
+  function cleanTranslatedText(text?: string | null): string {
+    if (!text) return '';
+    return text
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*\[(Audio|Video)\]:/i.test(line))
+      .join('\n')
+      .trim();
+  }
+
+  function isDistinctText(a?: string | null, b?: string | null): boolean {
+    const left = (a || '').trim().toLowerCase();
+    const right = (b || '').trim().toLowerCase();
+    return Boolean(right && left !== right);
+  }
+
+  async function transcribeAudio(leadId: string, publicId: string) {
+    if (!token || transcribingAudioId) return;
+    setTranscribingAudioId(publicId);
     try {
-      const res = await fetch(`/api/admin/leads/${id}/retranslate`, {
+      const res = await fetch(`/api/admin/leads/${leadId}/transcribe-audio`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ publicId })
       });
       if (res.ok) {
         const data = await res.json();
         if (data.lead) {
-          setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
-          if (selectedLead?.id === id) setSelectedLead(data.lead);
+          syncLeadSummaryFromDetail(data.lead as LeadRecord);
         }
       }
     } finally {
-      setRetranslating(false);
+      setTranscribingAudioId(null);
     }
   }
 
-  function buildLeadWhatsAppHref(lead: LeadRecord, includeMatchedContent = false): string {
+  function buildLeadWhatsAppHref(
+    lead: Pick<LeadSummary, 'id' | 'name' | 'phone' | 'problemCategory'>,
+    includeMatchedContent = false
+  ): string {
     const digits = (lead.phone || '').replace(/\D/g, '');
     if (!digits) return '#';
     const targetDigits = digits.length === 10 ? `91${digits}` : digits;
@@ -317,10 +442,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
       'Translated Text',
       'Detected Language',
       'Media Count',
-      'Diagnosis',
-      'Recommended Products'
+      'Diagnosis'
     ];
-    const rows = filteredLeads.map((l) => [
+    const rows = leads.map((l) => [
       l.id,
       l.createdAt,
       l.expertRequested ? 'YES' : 'NO',
@@ -335,16 +459,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
       l.ipCountry || '',
       l.plantType,
       l.problemCategory || '',
-      l.plantSize || '',
+      '',
       l.location || '',
-      l.industry || '',
+      '',
       String(l.tankVolumeKL ?? 0),
       l.originalText || l.descriptionText || '',
       l.translatedText || '',
       l.detectedLanguage || '',
-      String((l.mediaFiles || []).length || (l.photoThumbnails || []).length),
-      l.report?.primaryDiagnosis || '',
-      (l.report?.recommendedProducts || []).map((p) => `${p.productName} (${p.calculatedDoseRange})`).join(' | ')
+      String(l.mediaCount ?? 0),
+      l.primaryDiagnosis || ''
     ]);
     const csv = [header, ...rows]
       .map((r) => r.map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
@@ -507,33 +630,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
     );
   }
 
-  const filteredLeads = leads.filter((l) => {
-    const q = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      l.id.toLowerCase().includes(q) ||
-      (l.name || '').toLowerCase().includes(q) ||
-      (l.company || '').toLowerCase().includes(q) ||
-      (l.phone || '').toLowerCase().includes(q) ||
-      (l.city || '').toLowerCase().includes(q) ||
-      (l.originalText || '').toLowerCase().includes(q) ||
-      (l.translatedText || '').toLowerCase().includes(q) ||
-      (l.problemCategory || '').toLowerCase().includes(q) ||
-      (l.report?.primaryDiagnosis || '').toLowerCase().includes(q);
-    const matchesStatus = statusFilter === 'all' || l.status === statusFilter;
-    const matchesPlant = plantFilter === 'all' || l.plantType === plantFilter;
-    const matchesProduct =
-      productFilter === 'all' ||
-      (l.report?.recommendedProducts || []).some((p) => p.productId === productFilter);
-    let matchesDate = true;
-    if (dateFilter !== 'all') {
-      const ageMs = Date.now() - new Date(l.createdAt).getTime();
-      const limitMs = dateFilter === '24h' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
-      matchesDate = ageMs <= limitMs;
-    }
-    return matchesSearch && matchesStatus && matchesPlant && matchesProduct && matchesDate;
-  });
-
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Top Workspace Header */}
@@ -559,7 +655,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                 }`}
               >
                 {tab === 'leads'
-                  ? `Leads (${leads.length})`
+                  ? `Leads (${leadsTotal})`
                   : tab === 'sessions'
                   ? `Sessions (${sessions.length})`
                   : tab === 'kb'
@@ -623,14 +719,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setLeadsPage(1);
+                  setSearchQuery(e.target.value);
+                }}
                 placeholder="Search phone, name, text, city..."
                 aria-label="Search leads"
                 className="w-64 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'all' | LeadStatus)}
+                onChange={(e) => {
+                  setLeadsPage(1);
+                  setStatusFilter(e.target.value as 'all' | LeadStatus);
+                }}
                 aria-label="Filter leads by status"
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
@@ -641,23 +743,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                 <option value="closed">Closed</option>
               </select>
               <select
-                value={plantFilter}
-                onChange={(e) => setPlantFilter(e.target.value)}
-                aria-label="Filter leads by plant type"
-                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="all">All Plant Types</option>
-                <option value="stp">STP</option>
-                <option value="etp">ETP</option>
-                <option value="not_sure">Not sure</option>
-                <option value="domestic_stp">Domestic STP</option>
-                <option value="commercial_stp">Commercial STP</option>
-                <option value="industrial_etp">Industrial ETP</option>
-                <option value="grey_water">Grey Water</option>
-              </select>
-              <select
                 value={productFilter}
-                onChange={(e) => setProductFilter(e.target.value)}
+                onChange={(e) => {
+                  setLeadsPage(1);
+                  setProductFilter(e.target.value);
+                }}
                 aria-label="Filter leads by recommended product"
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
@@ -670,7 +760,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
               </select>
               <select
                 value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value as 'all' | '24h' | '7d')}
+                onChange={(e) => {
+                  setLeadsPage(1);
+                  setDateFilter(e.target.value as 'all' | '24h' | '7d');
+                }}
                 aria-label="Filter leads by date"
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
@@ -691,7 +784,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className={`${selectedLead ? 'lg:col-span-7' : 'lg:col-span-12'} overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900`}>
+            <div className={`${selectedLeadId ? 'lg:col-span-7' : 'lg:col-span-12'} overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900`}>
               {leadsLoading ? (
                 <div className="p-8 space-y-3" role="status" aria-live="polite">
                   <div className="flex items-center justify-center gap-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
@@ -704,7 +797,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     ))}
                   </div>
                 </div>
-              ) : filteredLeads.length === 0 ? (
+              ) : leads.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                   No leads match your current filter.
                 </div>
@@ -714,19 +807,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                       <th className="px-4 py-3 font-semibold">Contact & Time</th>
                       <th className="px-4 py-3 font-semibold">IP & Location</th>
-                      <th className="px-4 py-3 font-semibold">Plant & Media</th>
+                      <th className="px-4 py-3 font-semibold">Media & Language</th>
                       <th className="px-4 py-3 font-semibold">Query / Translation</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
                       <th className="px-4 py-3 font-semibold text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {filteredLeads.map((lead) => (
+                    {leads.map((lead) => (
                       <tr
                         key={lead.id}
-                        onClick={() => setSelectedLead(lead)}
+                        onClick={() => void openLeadDetail(lead.id)}
                         className={`cursor-pointer transition-colors ${
-                          selectedLead?.id === lead.id
+                          selectedLeadId === lead.id
                             ? 'bg-sky-50 dark:bg-sky-950/40'
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                         }`}
@@ -734,7 +827,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                         <td className="px-4 py-3">
                           <button
                             type="button"
-                            onClick={() => setSelectedLead(lead)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void openLeadDetail(lead.id);
+                            }}
                             className="text-left font-semibold text-slate-900 dark:text-white hover:underline cursor-pointer"
                           >
                             {lead.name}
@@ -760,14 +856,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                           )}
                         </td>
                         <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
-                          <div className="font-semibold uppercase">{lead.plantType.replace('_', ' ')}</div>
+                          <div className="font-semibold">
+                            {lead.mediaCount ?? 0} media
+                          </div>
                           <div className="text-[10px] text-slate-500">
-                            {lead.detectedLanguage || 'en'} ·{' '}
-                            {(lead.mediaFiles || []).length || (lead.photoThumbnails || []).length} media
+                            {lead.detectedLanguage || 'en'}
                           </div>
                         </td>
                         <td className="px-4 py-3 max-w-[220px] truncate text-slate-700 dark:text-slate-300">
-                          {lead.translatedText || lead.originalText || lead.problemCategory || lead.report?.primaryDiagnosis || '—'}
+                          {cleanTranslatedText(lead.translatedText) || lead.originalText || lead.problemCategory || lead.primaryDiagnosis || '—'}
                         </td>
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           <select
@@ -831,10 +928,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                   </tbody>
                 </table>
               )}
+              {leadsTotal > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                  <span>
+                    Showing {(leadsPage - 1) * leadsPageSize + 1}–{Math.min(leadsPage * leadsPageSize, leadsTotal)} of {leadsTotal} leads
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={leadsPage <= 1 || leadsLoading}
+                      onClick={() => setLeadsPage((p) => Math.max(1, p - 1))}
+                      className="rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      Previous
+                    </button>
+                    <span className="font-mono-tabular">
+                      Page {leadsPage} of {leadsTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={leadsPage >= leadsTotalPages || leadsLoading}
+                      onClick={() => setLeadsPage((p) => Math.min(leadsTotalPages, p + 1))}
+                      className="rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {selectedLead && (
-              <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            {selectedLeadId && (
+              leadDetailLoading && selectedLead?.id !== selectedLeadId ? (
+                <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 flex items-center justify-center gap-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Loading lead details...</span>
+                </div>
+              ) : selectedLead ? (
+                <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
@@ -860,7 +991,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedLead(null)}
+                    onClick={() => {
+                      setSelectedLeadId(null);
+                      setSelectedLead(null);
+                    }}
                     className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     Close
@@ -898,14 +1032,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                       <span>Email Reply</span>
                     </a>
                   )}
-                  <button
-                    type="button"
-                    disabled={retranslating}
-                    onClick={() => void retranslateLead(selectedLead.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 cursor-pointer"
-                  >
-                    <span>{retranslating ? 'Transcribing...' : 'Re-run Transcribe/Translate'}</span>
-                  </button>
                 </div>
 
                 {/* Tag problem category & send matched case study */}
@@ -968,24 +1094,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                 </div>
 
                 <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-xs space-y-2">
-                  <p>
-                    <strong>Plant:</strong> {selectedLead.plantType.replace('_', ' ')}{' '}
-                    {selectedLead.plantSize
-                      ? `(${selectedLead.plantSize})`
-                      : selectedLead.tankVolumeKL
-                      ? `(${selectedLead.tankVolumeKL} KL)`
-                      : ''}
-                    {selectedLead.industry ? ` · ${selectedLead.industry}` : ''}
-                  </p>
                   {(selectedLead.originalText || selectedLead.descriptionText) && (
                     <p>
-                      <strong>Original Text{selectedLead.detectedLanguage ? ` (${selectedLead.detectedLanguage})` : ''}:</strong>{' '}
+                      <strong>Message{selectedLead.detectedLanguage && selectedLead.detectedLanguage !== 'English' ? ` (${selectedLead.detectedLanguage})` : ''}:</strong>{' '}
                       {selectedLead.originalText || selectedLead.descriptionText}
                     </p>
                   )}
-                  {selectedLead.translatedText && (
+                  {isDistinctText(
+                    selectedLead.originalText || selectedLead.descriptionText,
+                    cleanTranslatedText(selectedLead.translatedText)
+                  ) && (
                     <p>
-                      <strong>English Translation:</strong> {selectedLead.translatedText}
+                      <strong>English Translation:</strong> {cleanTranslatedText(selectedLead.translatedText)}
                     </p>
                   )}
                   {selectedLead.report?.primaryDiagnosis && (
@@ -1003,49 +1123,83 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                   )}
                 </div>
 
-                {/* Cloudinary Media Files */}
-                {(selectedLead.mediaFiles || []).length > 0 && (
-                  <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Attached Media ({selectedLead.mediaFiles!.length})
-                    </p>
-                    <div className="space-y-2">
-                      {selectedLead.mediaFiles!.map((m) =>
-                        m.mediaKind === 'video' ? (
-                          <div key={m.publicId} className="space-y-1">
-                            <video src={m.secureUrl} controls className="w-full max-h-48 rounded-lg bg-black" />
+                {/* Audio Section */}
+                {(() => {
+                  const audioFiles = (selectedLead.mediaFiles || []).filter((m) => m.mediaKind === 'audio');
+                  if (audioFiles.length === 0) return null;
+                  return (
+                    <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Audio ({audioFiles.length})
+                      </p>
+                      <div className="space-y-2">
+                        {audioFiles.map((m) => (
+                          <div key={m.publicId} className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <audio src={m.secureUrl} controls className="w-full" />
+                              <button
+                                type="button"
+                                disabled={transcribingAudioId !== null}
+                                onClick={() => void transcribeAudio(selectedLead.id, m.publicId)}
+                                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                              >
+                                {transcribingAudioId === m.publicId ? (
+                                  <>
+                                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                    <span>Transcribing...</span>
+                                  </>
+                                ) : (
+                                  <span>{m.englishTranslation || m.originalTranscript ? 'Re-transcribe' : 'Transcribe Audio'}</span>
+                                )}
+                              </button>
+                            </div>
                             {(m.originalTranscript || m.englishTranslation) && (
                               <div className="rounded bg-slate-50 p-2 text-[11px] dark:bg-slate-950/60 space-y-0.5">
-                                {m.detectedLanguage && <p><strong>Language:</strong> {m.detectedLanguage}</p>}
-                                {m.originalTranscript && <p><strong>Original:</strong> {m.originalTranscript}</p>}
-                                {m.englishTranslation && <p><strong>English:</strong> {m.englishTranslation}</p>}
+                                {m.detectedLanguage && m.detectedLanguage !== 'English' && (
+                                  <p><strong>Language:</strong> {m.detectedLanguage}</p>
+                                )}
+                                {isDistinctText(m.englishTranslation, m.originalTranscript) && (
+                                  <p><strong>Original:</strong> {m.originalTranscript}</p>
+                                )}
+                                <p><strong>Transcript:</strong> {m.englishTranslation || m.originalTranscript}</p>
                               </div>
                             )}
                           </div>
-                        ) : m.mediaKind === 'audio' ? (
-                          <div key={m.publicId} className="space-y-1">
-                            <audio src={m.secureUrl} controls className="w-full" />
-                            {(m.originalTranscript || m.englishTranslation) && (
-                              <div className="rounded bg-slate-50 p-2 text-[11px] dark:bg-slate-950/60 space-y-0.5">
-                                {m.detectedLanguage && <p><strong>Language:</strong> {m.detectedLanguage}</p>}
-                                {m.originalTranscript && <p><strong>Original:</strong> {m.originalTranscript}</p>}
-                                {m.englishTranslation && <p><strong>English:</strong> {m.englishTranslation}</p>}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <a key={m.publicId} href={m.secureUrl} target="_blank" rel="noopener noreferrer" className="block">
-                            <img
-                              src={m.webpUrl || m.secureUrl}
-                              alt={m.originalName || 'Uploaded photo'}
-                              className="h-32 w-full rounded-lg object-cover border border-slate-200 dark:border-slate-700"
-                            />
-                          </a>
-                        )
-                      )}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
+
+                {/* Photos & Video Media */}
+                {(() => {
+                  const otherMedia = (selectedLead.mediaFiles || []).filter((m) => m.mediaKind !== 'audio');
+                  if (otherMedia.length === 0) return null;
+                  return (
+                    <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Media ({otherMedia.length})
+                      </p>
+                      <div className="space-y-2">
+                        {otherMedia.map((m) =>
+                          m.mediaKind === 'video' ? (
+                            <div key={m.publicId}>
+                              <video src={m.secureUrl} controls className="w-full max-h-48 rounded-lg bg-black" />
+                            </div>
+                          ) : (
+                            <a key={m.publicId} href={m.secureUrl} target="_blank" rel="noopener noreferrer" className="block">
+                              <img
+                                src={m.webpUrl || m.secureUrl}
+                                alt={m.originalName || 'Uploaded photo'}
+                                className="h-32 w-full rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                              />
+                            </a>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {(selectedLead.photoThumbnails || []).length > 0 && (selectedLead.mediaFiles || []).length === 0 && (
                   <div className="grid grid-cols-3 gap-2 pt-2">
@@ -1064,7 +1218,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                     {selectedLead.expertMessages!.map((msg) => (
                       <div key={msg.id} className="rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-950/60 space-y-1.5">
                         {msg.message && <p>{msg.message}</p>}
-                        {msg.translatedText && (
+                        {isDistinctText(msg.message, msg.translatedText) && (
                           <p className="text-[11px] text-slate-600 dark:text-slate-400">
                             <strong>English{msg.detectedLanguage ? ` (${msg.detectedLanguage})` : ''}:</strong>{' '}
                             {msg.translatedText}
@@ -1073,10 +1227,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                         {(msg.mediaFiles || []).map((mf) =>
                           mf.mediaKind === 'audio' ? (
                             <div key={mf.publicId} className="space-y-1">
-                              <audio src={mf.secureUrl} controls className="w-full" />
-                              {mf.englishTranslation && (
+                              <div className="flex items-center gap-2">
+                                <audio src={mf.secureUrl} controls className="w-full" />
+                                <button
+                                  type="button"
+                                  disabled={transcribingAudioId !== null}
+                                  onClick={() => void transcribeAudio(selectedLead.id, mf.publicId)}
+                                  className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                                >
+                                  {transcribingAudioId === mf.publicId ? (
+                                    <>
+                                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                      <span>Transcribing...</span>
+                                    </>
+                                  ) : (
+                                    <span>{mf.englishTranslation || mf.originalTranscript ? 'Re-transcribe' : 'Transcribe Audio'}</span>
+                                  )}
+                                </button>
+                              </div>
+                              {(mf.englishTranslation || mf.originalTranscript) && (
                                 <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                                  <strong>Transcript (EN):</strong> {mf.englishTranslation}
+                                  <strong>Transcript:</strong> {mf.englishTranslation || mf.originalTranscript}
                                 </p>
                               )}
                             </div>
@@ -1089,7 +1260,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onKbUpdated }) => {
                   </div>
                 )}
               </div>
-            )}
+            ) : null
+          )}
           </div>
         </div>
       )}

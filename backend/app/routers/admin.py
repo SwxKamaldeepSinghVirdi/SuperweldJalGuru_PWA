@@ -8,12 +8,16 @@ from ..pdf_report import generate_lead_pdf
 from ..schemas import (
     AdminPasscodeRequest,
     AdminSettingsUpdateRequest,
+    LeadAudioTranscribeRequest,
     LeadStatusUpdateRequest,
     LeadTagUpdateRequest,
     TroubleshootingChartUpsertRequest,
 )
 from ..security import hash_passcode, rate_limit, require_admin, sign_admin_token, verify_passcode
-from ..transcription_service import process_lead_transcription_and_translation
+from ..transcription_service import (
+    process_lead_transcription_and_translation,
+    transcribe_lead_audio_item,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -46,14 +50,35 @@ async def admin_login(body: AdminPasscodeRequest):
 
 
 @router.get("/leads", dependencies=[Depends(require_admin)])
-async def get_leads():
-    return {"leads": await db.list_leads()}
+async def get_leads(
+    page: int = Query(default=1, ge=1),
+    pageSize: int = Query(default=25, ge=1, le=100),
+    search: Optional[str] = Query(default=None),
+    status: Optional[str] = Query(default=None),
+    product: Optional[str] = Query(default=None),
+    dateRange: Optional[str] = Query(default=None),
+):
+    return await db.list_leads_paginated(
+        page=page,
+        page_size=pageSize,
+        search=search,
+        status=status,
+        product_id=product,
+        date_range=dateRange,
+    )
+
+
+@router.get("/leads/{lead_id}", dependencies=[Depends(require_admin)])
+async def get_lead_detail(lead_id: str):
+    lead = await db.get_lead(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+    return {"lead": lead}
 
 
 @router.get("/leads/{lead_id}/pdf", dependencies=[Depends(require_admin)])
 async def download_lead_pdf(lead_id: str):
-    leads = await db.list_leads()
-    lead = next((l for l in leads if l["id"] == lead_id), None)
+    lead = await db.get_lead(lead_id)
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found.")
     pdf_bytes = generate_lead_pdf(lead)
@@ -87,8 +112,31 @@ async def retranslate_lead(lead_id: str):
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found.")
     await process_lead_transcription_and_translation(lead_id)
-    leads = await db.list_leads()
-    updated = next((l for l in leads if l["id"] == lead_id), None)
+    updated = await db.get_lead(lead_id)
+    return {"lead": updated}
+
+
+@router.post("/leads/{lead_id}/transcribe-audio", dependencies=[Depends(require_admin)])
+async def transcribe_lead_audio(lead_id: str, body: LeadAudioTranscribeRequest):
+    lead = await db.get_query_lead(lead_id)
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found.")
+
+    all_media = list(lead.get("mediaFiles") or [])
+    for entry in lead.get("expertMessages") or []:
+        all_media.extend(entry.get("mediaFiles") or [])
+
+    target = next((m for m in all_media if m.get("publicId") == body.publicId), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Audio attachment not found.")
+    if target.get("mediaKind") != "audio":
+        raise HTTPException(status_code=400, detail="Only audio attachments can be transcribed.")
+
+    result = await transcribe_lead_audio_item(lead_id, body.publicId)
+    if not result:
+        raise HTTPException(status_code=502, detail="Audio transcription failed.")
+
+    updated = await db.get_lead(lead_id)
     return {"lead": updated}
 
 
@@ -162,7 +210,7 @@ async def delete_question(question_id: str):
 @router.get("/analytics", dependencies=[Depends(require_admin)])
 async def get_analytics():
     state = await db.get_analytics()
-    kb = await db.get_kb(published_only=False)
+    kb_names = await db.get_kb_names()
     total_leads = await db.count_leads()
 
     total_diagnoses = max(state["completedDiagnoses"], 1)
@@ -171,7 +219,7 @@ async def get_analytics():
         [
             {
                 "id": pid,
-                "name": next((p["name"]["en"] for p in kb["problems"] if p["id"] == pid), pid),
+                "name": kb_names["problems"].get(pid, pid),
                 "count": cnt,
             }
             for pid, cnt in state["problemHits"].items()
@@ -184,7 +232,7 @@ async def get_analytics():
         [
             {
                 "id": pid,
-                "name": next((p["name"] for p in kb["products"] if p["id"] == pid), pid),
+                "name": kb_names["products"].get(pid, pid),
                 "count": cnt,
             }
             for pid, cnt in state["productHits"].items()

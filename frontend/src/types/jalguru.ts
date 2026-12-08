@@ -207,6 +207,39 @@ export interface LeadFormInput {
   consentGiven: boolean;
 }
 
+export interface LeadSummary {
+  id: string;
+  createdAt: string;
+  status: LeadStatus;
+  name: string;
+  company: string;
+  phone: string;
+  email: string;
+  city: string;
+  plantType: PlantType | QueryPlantType;
+  tankVolumeKL: number;
+  descriptionText: string;
+  problemCategory?: QueryProblemCategory | null;
+  originalText?: string;
+  translatedText?: string | null;
+  detectedLanguage?: string | null;
+  location?: string | null;
+  expertRequested?: boolean;
+  ipCountry?: string | null;
+  ipCity?: string | null;
+  ipAddress?: string | null;
+  primaryDiagnosis?: string | null;
+  mediaCount: number;
+}
+
+export interface PaginatedLeadsResponse {
+  leads: LeadSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface LeadRecord extends LeadFormInput {
   id: string;
   createdAt: string;

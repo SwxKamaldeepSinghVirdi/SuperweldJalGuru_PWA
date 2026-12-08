@@ -205,3 +205,7 @@ class QueryLeadExtrasRequest(CamelModel):
 class ExpertMessageRequest(CamelModel):
     message: str = ""
     mediaFiles: list[MediaFileRef] = Field(default_factory=list)
+
+
+class LeadAudioTranscribeRequest(CamelModel):
+    publicId: str

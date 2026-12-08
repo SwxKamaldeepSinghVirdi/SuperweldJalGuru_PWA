@@ -1,5 +1,4 @@
 import json
-import re
 from typing import Any, Optional
 import httpx
 from google.genai import types
@@ -10,14 +9,8 @@ MAX_AUDIO_DOWNLOAD_BYTES = 20 * 1024 * 1024  # 20 MB cap for audio stream downlo
 
 
 def cloudinary_audio_url(media: dict[str, Any]) -> str:
-    """Return a lightweight audio URL for Cloudinary video/audio assets."""
-    url = str(media.get("secureUrl") or "").strip()
-    if not url:
-        return ""
-    if media.get("mediaKind") == "video" and "/video/upload/" in url:
-        mp3_url = url.replace("/video/upload/", "/video/upload/f_mp3,q_auto/", 1)
-        return re.sub(r"\.[a-zA-Z0-9]+(\?.*)?$", ".mp3\\1", mp3_url)
-    return url
+    """Return the audio URL for Cloudinary audio assets."""
+    return str(media.get("secureUrl") or "").strip()
 
 
 async def translate_text_to_english(text: str) -> Optional[dict[str, str]]:
@@ -66,8 +59,8 @@ async def translate_text_to_english(text: str) -> Optional[dict[str, str]]:
 
 
 async def transcribe_and_translate_media(media: dict[str, Any]) -> Optional[dict[str, str]]:
-    """Download audio (or audio track of video) and transcribe + translate to English."""
-    if media.get("mediaKind") not in ("audio", "video"):
+    """Download audio and transcribe + translate to English."""
+    if media.get("mediaKind") != "audio":
         return None
     client = get_ai_client()
     if not client:
@@ -136,44 +129,83 @@ async def transcribe_and_translate_media(media: dict[str, Any]) -> Optional[dict
 
 
 async def process_lead_transcription_and_translation(lead_id: str) -> None:
-    """Background job: transcribe audio/video and translate text for a Query Tool lead."""
+    """Background job: translate written text for a Query Tool lead (media is transcribed on demand)."""
     lead = await db.get_query_lead(lead_id)
     if not lead:
         return
 
-    detected_langs: list[str] = []
-    english_parts: list[str] = []
-
     original_text = str(lead.get("originalText") or "").strip()
-    if original_text:
-        text_res = await translate_text_to_english(original_text)
-        if text_res:
-            detected_langs.append(text_res["detectedLanguage"])
-            english_parts.append(text_res["englishTranslation"])
+    if not original_text:
+        return
 
-    updated_media: list[dict[str, Any]] = []
-    for item in lead.get("mediaFiles") or []:
-        next_item = dict(item)
-        if item.get("mediaKind") in ("audio", "video"):
+    text_res = await translate_text_to_english(original_text)
+    if not text_res:
+        return
+
+    detected_language = text_res["detectedLanguage"] or None
+    translated_text = text_res["englishTranslation"].strip() or None
+    await db.update_query_lead_translation(
+        lead_id,
+        detected_language,
+        translated_text,
+        list(lead.get("mediaFiles") or []),
+    )
+
+
+async def transcribe_lead_audio_item(lead_id: str, public_id: str) -> Optional[dict[str, Any]]:
+    """On-demand job: transcribe and translate a single audio attachment on a lead or follow-up message."""
+    lead = await db.get_query_lead(lead_id)
+    if not lead:
+        return None
+
+    media_files = list(lead.get("mediaFiles") or [])
+    for idx, item in enumerate(media_files):
+        if item.get("publicId") == public_id:
+            if item.get("mediaKind") != "audio":
+                return None
             media_res = await transcribe_and_translate_media(item)
-            if media_res:
-                next_item["detectedLanguage"] = media_res["detectedLanguage"]
-                next_item["originalTranscript"] = media_res["originalTranscript"]
-                next_item["englishTranslation"] = media_res["englishTranslation"]
-                if media_res["detectedLanguage"] and media_res["detectedLanguage"] != "Unknown":
-                    detected_langs.append(media_res["detectedLanguage"])
-                if media_res["englishTranslation"]:
-                    label = "Audio" if item.get("mediaKind") == "audio" else "Video"
-                    english_parts.append(f"[{label}]: {media_res['englishTranslation']}")
-        updated_media.append(next_item)
+            if not media_res:
+                return None
+            next_item = {
+                **item,
+                "detectedLanguage": media_res["detectedLanguage"],
+                "originalTranscript": media_res["originalTranscript"],
+                "englishTranslation": media_res["englishTranslation"],
+            }
+            media_files[idx] = next_item
+            await db.update_query_lead_translation(lead_id, None, None, media_files)
+            return next_item
 
-    detected_language = ", ".join(dict.fromkeys(l for l in detected_langs if l)) or None
-    translated_text = "\n".join(p for p in english_parts if p).strip() or None
-    await db.update_query_lead_translation(lead_id, detected_language, translated_text, updated_media)
+    for entry in lead.get("expertMessages") or []:
+        entry_media = list(entry.get("mediaFiles") or [])
+        for idx, item in enumerate(entry_media):
+            if item.get("publicId") == public_id:
+                if item.get("mediaKind") != "audio":
+                    return None
+                media_res = await transcribe_and_translate_media(item)
+                if not media_res:
+                    return None
+                next_item = {
+                    **item,
+                    "detectedLanguage": media_res["detectedLanguage"],
+                    "originalTranscript": media_res["originalTranscript"],
+                    "englishTranslation": media_res["englishTranslation"],
+                }
+                entry_media[idx] = next_item
+                await db.update_expert_message_translation(
+                    lead_id,
+                    str(entry.get("id") or ""),
+                    entry.get("detectedLanguage"),
+                    entry.get("translatedText"),
+                    entry_media,
+                )
+                return next_item
+
+    return None
 
 
 async def process_expert_message_translation(lead_id: str, entry_id: str) -> None:
-    """Background job: transcribe/translate an 'Ask an expert' follow-up message."""
+    """Background job: translate written text for an 'Ask an expert' follow-up message."""
     lead = await db.get_query_lead(lead_id)
     if not lead:
         return
@@ -181,30 +213,20 @@ async def process_expert_message_translation(lead_id: str, entry_id: str) -> Non
     if not entry:
         return
 
-    detected_langs: list[str] = []
-    english_parts: list[str] = []
     msg_text = str(entry.get("message") or "").strip()
-    if msg_text:
-        text_res = await translate_text_to_english(msg_text)
-        if text_res:
-            detected_langs.append(text_res["detectedLanguage"])
-            english_parts.append(text_res["englishTranslation"])
+    if not msg_text:
+        return
 
-    updated_media: list[dict[str, Any]] = []
-    for item in entry.get("mediaFiles") or []:
-        next_item = dict(item)
-        if item.get("mediaKind") in ("audio", "video"):
-            media_res = await transcribe_and_translate_media(item)
-            if media_res:
-                next_item["detectedLanguage"] = media_res["detectedLanguage"]
-                next_item["originalTranscript"] = media_res["originalTranscript"]
-                next_item["englishTranslation"] = media_res["englishTranslation"]
-                if media_res["detectedLanguage"] and media_res["detectedLanguage"] != "Unknown":
-                    detected_langs.append(media_res["detectedLanguage"])
-                if media_res["englishTranslation"]:
-                    english_parts.append(media_res["englishTranslation"])
-        updated_media.append(next_item)
+    text_res = await translate_text_to_english(msg_text)
+    if not text_res:
+        return
 
-    detected_language = ", ".join(dict.fromkeys(l for l in detected_langs if l)) or None
-    translated_text = "\n".join(p for p in english_parts if p).strip() or None
-    await db.update_expert_message_translation(lead_id, entry_id, detected_language, translated_text, updated_media)
+    detected_language = text_res["detectedLanguage"] or None
+    translated_text = text_res["englishTranslation"].strip() or None
+    await db.update_expert_message_translation(
+        lead_id,
+        entry_id,
+        detected_language,
+        translated_text,
+        list(entry.get("mediaFiles") or []),
+    )

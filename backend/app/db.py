@@ -302,7 +302,7 @@ class Database:
             raise RuntimeError("DATABASE_URL is not configured.")
 
         def _init() -> ConnectionPool:
-            pool = ConnectionPool(conninfo=conninfo, min_size=1, max_size=5, open=True)
+            pool = ConnectionPool(conninfo=conninfo, min_size=1, max_size=12, open=True)
             with pool.connection() as conn:
                 existing_tables = {
                     r[0]
@@ -323,6 +323,11 @@ class Database:
                 for col_name, col_def in _LEADS_EXTRA_COLUMNS:
                     if col_name not in existing_cols:
                         conn.execute(f"ALTER TABLE leads ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_leads_expert_created "
+                    "ON leads (expert_requested DESC, created_at DESC)"
+                )
 
                 chart_count = conn.execute("SELECT COUNT(*) FROM troubleshooting_chart").fetchone()[0]
                 if chart_count == 0:
@@ -365,6 +370,17 @@ class Database:
                 return fn(conn)
 
         return await asyncio.to_thread(_exec)
+
+    async def get_kb_names(self) -> dict[str, dict[str, str]]:
+        def _q(conn: Any) -> dict[str, dict[str, str]]:
+            probs = conn.execute("SELECT id, payload->'name'->>'en' FROM kb_problems").fetchall()
+            prods = conn.execute("SELECT id, name FROM kb_products").fetchall()
+            return {
+                "problems": {r[0]: (r[1] or r[0]) for r in probs},
+                "products": {r[0]: (r[1] or r[0]) for r in prods},
+            }
+
+        return await self._run(_q)
 
     async def get_kb(self, published_only: bool = True) -> dict[str, Any]:
         where = "WHERE published = TRUE" if published_only else ""
@@ -617,6 +633,162 @@ class Database:
 
         return await self._run(_q)
 
+    async def get_lead(self, lead_id: str) -> Optional[dict[str, Any]]:
+        def _q(conn: Any) -> Optional[dict[str, Any]]:
+            r = conn.execute(
+                """
+                SELECT id, created_at, status, name, company, phone, email, city, consent_given,
+                       plant_type, tank_volume_kl, description_text, voice_transcript,
+                       selected_symptom_ids, readings, photo_thumbnails, report, notifications,
+                       problem_category, media_files, original_text, translated_text, detected_language,
+                       plant_size, location, industry, expert_requested, expert_requested_at,
+                       expert_messages, ip_country, ip_city, ip_address
+                FROM leads
+                WHERE id = %s
+                """,
+                (lead_id,),
+            ).fetchone()
+            if not r:
+                return None
+            return {
+                "id": r[0],
+                "createdAt": r[1].isoformat() if isinstance(r[1], datetime) else str(r[1]),
+                "status": r[2],
+                "name": r[3],
+                "company": r[4],
+                "phone": r[5],
+                "email": r[6],
+                "city": r[7],
+                "consentGiven": r[8],
+                "plantType": r[9],
+                "tankVolumeKL": float(r[10]),
+                "descriptionText": r[11],
+                "voiceTranscript": r[12],
+                "selectedSymptomIds": r[13] or [],
+                "readings": r[14] or {},
+                "photoThumbnails": r[15] or [],
+                "report": r[16] or {},
+                "notifications": r[17] or {},
+                "problemCategory": r[18],
+                "mediaFiles": r[19] or [],
+                "originalText": r[20] or r[11] or "",
+                "translatedText": r[21],
+                "detectedLanguage": r[22],
+                "plantSize": r[23],
+                "location": r[24],
+                "industry": r[25],
+                "expertRequested": bool(r[26]),
+                "expertRequestedAt": r[27].isoformat() if r[27] and hasattr(r[27], "isoformat") else r[27],
+                "expertMessages": r[28] or [],
+                "ipCountry": r[29],
+                "ipCity": r[30],
+                "ipAddress": r[31],
+            }
+
+        return await self._run(_q)
+
+    async def list_leads_paginated(
+        self,
+        page: int = 1,
+        page_size: int = 25,
+        search: Optional[str] = None,
+        status: Optional[str] = None,
+        product_id: Optional[str] = None,
+        date_range: Optional[str] = None,
+    ) -> dict[str, Any]:
+        safe_page = max(1, page)
+        safe_size = max(1, min(100, page_size))
+        offset = (safe_page - 1) * safe_size
+
+        clauses: list[str] = []
+        params: list[Any] = []
+
+        if search and search.strip():
+            like = f"%{search.strip()}%"
+            clauses.append(
+                "("
+                "id ILIKE %s OR name ILIKE %s OR company ILIKE %s OR phone ILIKE %s OR "
+                "email ILIKE %s OR city ILIKE %s OR COALESCE(location, '') ILIKE %s OR "
+                "COALESCE(original_text, '') ILIKE %s OR COALESCE(translated_text, '') ILIKE %s"
+                ")"
+            )
+            params.extend([like] * 9)
+
+        if status and status != "all":
+            clauses.append("status = %s")
+            params.append(status)
+
+        if product_id and product_id != "all":
+            clauses.append("report->'recommendedProducts' @> %s::jsonb")
+            params.append(json.dumps([{"productId": product_id}]))
+
+        if date_range == "24h":
+            clauses.append("created_at >= NOW() - INTERVAL '24 hours'")
+        elif date_range == "7d":
+            clauses.append("created_at >= NOW() - INTERVAL '7 days'")
+
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        def _q(conn: Any) -> dict[str, Any]:
+            total_row = conn.execute(f"SELECT COUNT(*) FROM leads {where_sql}", tuple(params)).fetchone()
+            total = int(total_row[0]) if total_row else 0
+            total_pages = max(1, (total + safe_size - 1) // safe_size)
+
+            rows = conn.execute(
+                f"""
+                SELECT id, created_at, status, name, company, phone, email, city,
+                       plant_type, tank_volume_kl, description_text, problem_category,
+                       original_text, translated_text, detected_language, location,
+                       expert_requested, ip_country, ip_city, ip_address,
+                       report->>'primaryDiagnosis' AS primary_diagnosis,
+                       COALESCE(jsonb_array_length(media_files), 0) AS media_count,
+                       COALESCE(jsonb_array_length(photo_thumbnails), 0) AS photo_count
+                FROM leads
+                {where_sql}
+                ORDER BY expert_requested DESC, created_at DESC
+                LIMIT %s OFFSET %s
+                """,
+                tuple(params) + (safe_size, offset),
+            ).fetchall()
+
+            items = [
+                {
+                    "id": r[0],
+                    "createdAt": r[1].isoformat() if isinstance(r[1], datetime) else str(r[1]),
+                    "status": r[2],
+                    "name": r[3],
+                    "company": r[4],
+                    "phone": r[5],
+                    "email": r[6],
+                    "city": r[7],
+                    "plantType": r[8],
+                    "tankVolumeKL": float(r[9]),
+                    "descriptionText": r[10],
+                    "problemCategory": r[11],
+                    "originalText": r[12] or r[10] or "",
+                    "translatedText": r[13],
+                    "detectedLanguage": r[14],
+                    "location": r[15],
+                    "expertRequested": bool(r[16]),
+                    "ipCountry": r[17],
+                    "ipCity": r[18],
+                    "ipAddress": r[19],
+                    "primaryDiagnosis": r[20],
+                    "mediaCount": int(r[21] or 0) or int(r[22] or 0),
+                }
+                for r in rows
+            ]
+
+            return {
+                "leads": items,
+                "total": total,
+                "page": safe_page,
+                "pageSize": safe_size,
+                "totalPages": total_pages,
+            }
+
+        return await self._run(_q)
+
     async def list_leads(self) -> list[dict[str, Any]]:
         def _q(conn: Any) -> list[dict[str, Any]]:
             rows = conn.execute(
@@ -711,8 +883,7 @@ class Database:
 
     async def update_lead_status(self, lead_id: str, status: str) -> Optional[dict[str, Any]]:
         await self._run(lambda conn: conn.execute("UPDATE leads SET status = %s WHERE id = %s", (status, lead_id)))
-        leads = await self.list_leads()
-        return next((l for l in leads if l["id"] == lead_id), None)
+        return await self.get_lead(lead_id)
 
     async def update_lead_tag(self, lead_id: str, problem_category: Optional[str]) -> Optional[dict[str, Any]]:
         await self._run(
@@ -721,8 +892,7 @@ class Database:
                 (problem_category, lead_id),
             )
         )
-        leads = await self.list_leads()
-        return next((l for l in leads if l["id"] == lead_id), None)
+        return await self.get_lead(lead_id)
 
     async def list_troubleshooting_chart(self) -> list[dict[str, Any]]:
         def _q(conn: Any) -> list[dict[str, Any]]:
