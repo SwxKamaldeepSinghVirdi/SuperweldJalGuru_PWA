@@ -750,8 +750,6 @@ def build_query_lead_email_html(
     is_expert_request: bool = False,
 ) -> str:
     lead_id = str(lead.get("id") or "")
-    plant_label = str(lead.get("plantType") or "not_sure").upper().replace("_", " ")
-    problem_label = str(lead.get("problemCategory") or "Not specified")
     phone = str(lead.get("phone") or "").strip()
     user_email = str(lead.get("email") or "").strip()
     geo = ", ".join(p for p in (lead.get("ipCity"), lead.get("ipCountry")) if p) or "Unknown"
@@ -791,8 +789,6 @@ def build_query_lead_email_html(
         <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;width:36%;color:#475569;"><strong>Lead ID</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-family:monospace;">{html.escape(lead_id)}</td></tr>
         <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Phone / WhatsApp</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(phone or 'N/A')}</td></tr>
         <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Email</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(user_email or 'Not provided')}</td></tr>
-        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Plant Type</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(plant_label)}</td></tr>
-        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Problem Category</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(problem_label)}</td></tr>
         <tr><td style="padding:8px 12px;color:#475569;"><strong>Location (IP)</strong></td><td style="padding:8px 12px;">{html.escape(geo)}</td></tr>
       </table>
       <div style="margin-top:14px;padding:12px 14px;background:#f0f9ff;border-left:4px solid #0284c7;border-radius:0 8px 8px 0;">
@@ -808,8 +804,6 @@ def build_query_lead_email_html(
 
 
 def build_query_user_email_html(lead: dict[str, Any]) -> str:
-    plant_label = str(lead.get("plantType") or "not_sure").upper().replace("_", " ")
-    problem_label = str(lead.get("problemCategory") or "Not specified")
     note = str(lead.get("originalText") or "").strip() or "(Media attached)"
     media_count = len(lead.get("mediaFiles") or [])
 
@@ -819,9 +813,7 @@ def build_query_user_email_html(lead: dict[str, Any]) -> str:
         Our engineering team has solved similar STP and ETP cases and will reply to you personally soon, usually within 24 hours.
       </p>
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
-        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;width:36%;color:#475569;"><strong>Plant Type</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(plant_label)}</td></tr>
-        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Problem Area</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{html.escape(problem_label)}</td></tr>
-        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569;"><strong>Attached Media</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{media_count} file(s)</td></tr>
+        <tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;width:36%;color:#475569;"><strong>Attached Media</strong></td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{media_count} file(s)</td></tr>
         <tr><td style="padding:8px 12px;color:#475569;"><strong>Your Note</strong></td><td style="padding:8px 12px;">{html.escape(note)}</td></tr>
       </table>
       <div style="margin-top:20px;">

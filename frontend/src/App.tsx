@@ -26,17 +26,18 @@ const JalGuruChatbot = lazy(() =>
 export type PageView = 'landing' | 'doctor' | 'admin' | 'chat' | 'query';
 
 function resolveInitialView(): PageView {
-  if (typeof window === 'undefined') return 'landing';
+  if (typeof window === 'undefined') return 'query';
   const params = new URLSearchParams(window.location.search);
   const queryView = params.get('view');
   const pathname = window.location.pathname.toLowerCase();
+  if (queryView === 'landing' || pathname.startsWith('/overview')) return 'landing';
   if (queryView === 'query' || pathname.startsWith('/query')) return 'query';
   if (queryView === 'chat' || pathname.startsWith('/chat')) return 'chat';
   if (queryView === 'admin' || pathname.startsWith('/admin')) return 'admin';
   if (queryView === 'doctor' || pathname.startsWith('/plant-doctor') || pathname.startsWith('/doctor')) {
     return 'doctor';
   }
-  return 'landing';
+  return 'query';
 }
 
 function isEmbedMode(): boolean {
@@ -139,12 +140,12 @@ export default function App() {
     setActiveAnchor(anchor);
     const pathname =
       view === 'query'
-        ? '/query'
+        ? '/'
         : view === 'doctor'
         ? '/plant-doctor'
         : view === 'admin'
         ? '/admin'
-        : '/';
+        : '/overview';
     const target = anchor ? `${pathname}#${anchor}` : pathname;
     if (window.location.pathname + window.location.search + window.location.hash !== target) {
       window.history.pushState({}, '', target);

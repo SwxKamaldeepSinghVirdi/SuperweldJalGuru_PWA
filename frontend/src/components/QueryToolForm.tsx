@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Camera,
   FileAudio,
   Loader2,
@@ -71,6 +72,7 @@ export const QueryToolForm: React.FC = () => {
   const t = QUERY_TRANSLATIONS[language];
   const dir = 'ltr';
 
+  const [step, setStep] = useState<'compose' | 'contact'>('compose');
   const [mediaFiles, setMediaFiles] = useState<QueryMediaFile[]>([]);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [uploadingLabel, setUploadingLabel] = useState<string>('');
@@ -231,8 +233,26 @@ export const QueryToolForm: React.FC = () => {
     }
   }
 
+  function handleNextStep() {
+    setErrorMsg(null);
+    if (recording) {
+      setErrorMsg('Please stop your voice recording before continuing.');
+      return;
+    }
+    if (!descriptionText.trim() && mediaFiles.length === 0) {
+      setErrorMsg(t.errMediaOrText);
+      return;
+    }
+    setStep('contact');
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (step === 'compose') {
+      handleNextStep();
+      return;
+    }
+
     setErrorMsg(null);
 
     if (recording) {
@@ -241,18 +261,28 @@ export const QueryToolForm: React.FC = () => {
     }
     if (!descriptionText.trim() && mediaFiles.length === 0) {
       setErrorMsg(t.errMediaOrText);
+      setStep('compose');
       return;
     }
-    const digits = phone.replace(/\D/g, '');
-    if (digits.length < 7 || digits.length > 15) {
-      setErrorMsg(t.errPhone);
-      return;
-    }
+
+    const cleanPhone = phone.trim();
     const cleanEmail = email.trim();
+    if (!cleanPhone && !cleanEmail) {
+      setErrorMsg('Please enter an email address or phone/WhatsApp number.');
+      return;
+    }
+    if (cleanPhone) {
+      const digits = cleanPhone.replace(/\D/g, '');
+      if (digits.length < 7 || digits.length > 15) {
+        setErrorMsg(t.errPhone);
+        return;
+      }
+    }
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setErrorMsg(t.errEmail);
       return;
     }
+
     if (!consentGiven) {
       setErrorMsg(t.errConsent);
       return;
@@ -268,7 +298,7 @@ export const QueryToolForm: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          phone: phone.trim(),
+          phone: cleanPhone,
           email: cleanEmail || undefined,
           descriptionText: descriptionText.trim(),
           mediaFiles,
@@ -300,8 +330,12 @@ export const QueryToolForm: React.FC = () => {
           language={language}
           onStartNew={() => {
             setSubmittedResult(null);
+            setStep('compose');
             setMediaFiles([]);
             setDescriptionText('');
+            setPhone('');
+            setEmail('');
+            setConsentGiven(false);
             setErrorMsg(null);
             setCaptchaToken('');
             setCaptchaResetKey((k) => k + 1);
@@ -326,8 +360,10 @@ export const QueryToolForm: React.FC = () => {
         onSubmit={handleSubmit}
         className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
-        {/* Minimalist Pill Problem & Media Composer */}
-        <div className="space-y-2.5">
+        {step === 'compose' && (
+          <>
+            {/* Minimalist Pill Problem & Media Composer */}
+            <div className="space-y-2.5">
           <label
             htmlFor="query-text"
             className="block text-sm font-semibold text-slate-900 dark:text-white"
@@ -603,77 +639,128 @@ export const QueryToolForm: React.FC = () => {
               </div>
             );
           })()}
-        </div>
+            </div>
 
-        {/* Mandatory Contact */}
-        <div>
-          <label htmlFor="query-phone" className="block text-sm font-semibold text-slate-900 dark:text-white">
-            {t.step5Phone} <span className="text-red-600">*</span>
-          </label>
-          <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
-            <Phone className="h-4 w-4 shrink-0 text-slate-400" />
-            <input
-              id="query-phone"
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98XXXXXXXX"
-              className="min-h-9 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
-            />
-          </div>
-        </div>
+            {errorMsg && (
+              <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                {errorMsg}
+              </p>
+            )}
 
-        {/* Optional Email */}
-        <div>
-          <label htmlFor="query-email" className="block text-sm font-semibold text-slate-900 dark:text-white">
-            {t.emailLabel} <span className="font-normal text-xs text-slate-500">{t.optionalTag}</span>
-          </label>
-          <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
-            <Mail className="h-4 w-4 shrink-0 text-slate-400" />
-            <input
-              id="query-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t.emailPlaceholder}
-              className="min-h-9 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
-            />
-          </div>
-        </div>
-
-        {/* Privacy Consent */}
-        <label className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={consentGiven}
-            onChange={(e) => setConsentGiven(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-sky-600 accent-sky-600"
-          />
-          <span>{t.consentText}</span>
-        </label>
-
-        <RecaptchaWidget
-          onVerify={(token) => setCaptchaToken(token)}
-          onExpire={() => setCaptchaToken('')}
-          onError={() => setCaptchaToken('')}
-          resetKey={captchaResetKey}
-        />
-
-        {errorMsg && (
-          <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-            {errorMsg}
-          </p>
+            <button
+              type="submit"
+              disabled={uploadPct !== null || recording}
+              className="min-h-12 w-full flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
+            >
+              <Send className="h-4 w-4" />
+              <span>Send</span>
+            </button>
+          </>
         )}
 
-        <button
-          type="submit"
-          disabled={submitting || uploadPct !== null || recording}
-          className="min-h-12 w-full flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
-        >
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
-        </button>
+        {step === 'contact' && (
+          <>
+            {/* Compact summary of Step 1 with Back button */}
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/50">
+              <div className="min-w-0 flex-1 text-xs text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-slate-900 dark:text-white">Your observation</p>
+                {descriptionText.trim() && (
+                  <p className="mt-0.5 line-clamp-2 break-words">{descriptionText.trim()}</p>
+                )}
+                {mediaFiles.length > 0 && (
+                  <p className="mt-1 text-[11px] font-medium text-sky-700 dark:text-sky-400">
+                    {mediaFiles.length} attachment{mediaFiles.length === 1 ? '' : 's'} ready
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setStep('compose');
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Edit</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Please enter your phone/WhatsApp number or email address so our engineers can reply.
+            </p>
+
+            {/* Phone or WhatsApp */}
+            <div>
+              <label htmlFor="query-phone" className="block text-sm font-semibold text-slate-900 dark:text-white">
+                {t.step5Phone}
+              </label>
+              <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
+                <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                <input
+                  id="query-phone"
+                  type="tel"
+                  autoFocus
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98XXXXXXXX"
+                  className="min-h-9 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
+                />
+              </div>
+            </div>
+
+            {/* Email */}
+            <div>
+              <label htmlFor="query-email" className="block text-sm font-semibold text-slate-900 dark:text-white">
+                {t.emailLabel}
+              </label>
+              <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 shadow-sm transition-shadow focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950">
+                <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                <input
+                  id="query-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t.emailPlaceholder}
+                  className="min-h-9 w-full border-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-white"
+                />
+              </div>
+            </div>
+
+            {/* Privacy Consent */}
+            <label className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consentGiven}
+                onChange={(e) => setConsentGiven(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-sky-600 accent-sky-600"
+              />
+              <span>{t.consentText}</span>
+            </label>
+
+            <RecaptchaWidget
+              onVerify={(token) => setCaptchaToken(token)}
+              onExpire={() => setCaptchaToken('')}
+              onError={() => setCaptchaToken('')}
+              resetKey={captchaResetKey}
+            />
+
+            {errorMsg && (
+              <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                {errorMsg}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || uploadPct !== null || recording}
+              className="min-h-12 w-full flex items-center justify-center gap-2 rounded-full bg-sky-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <span>{submitting ? t.submittingBtn : t.submitBtn}</span>
+            </button>
+          </>
+        )}
       </form>
 
       {/* Photo & Video Lightbox Popup */}

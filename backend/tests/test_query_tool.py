@@ -138,6 +138,7 @@ def test_query_lead_lifecycle_with_mocked_db(monkeypatch):
 
     monkeypatch.setattr("backend.app.routers.public.send_query_lead_alert", fake_send_email)
     monkeypatch.setattr("backend.app.routers.public.send_whatsapp_team_alert", fake_send_wa)
+    monkeypatch.setattr("backend.app.routers.public.send_query_user_confirmation", fake_send_email)
 
     async def fake_bg(*_args, **_kwargs):
         return None
@@ -148,6 +149,24 @@ def test_query_lead_lifecycle_with_mocked_db(monkeypatch):
     async def _run():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            # Missing both phone and email -> 400
+            no_contact = await client.post(
+                "/api/query-leads",
+                json={"descriptionText": "Foam in aeration tank", "consentGiven": True},
+            )
+            assert no_contact.status_code == 400
+
+            # Valid email-only submission -> 201
+            email_only = await client.post(
+                "/api/query-leads",
+                json={
+                    "email": "operator@example.com",
+                    "descriptionText": "Foam in aeration tank",
+                    "consentGiven": True,
+                },
+            )
+            assert email_only.status_code == 201
+
             # Missing text and media -> 400
             bad = await client.post(
                 "/api/query-leads",
@@ -352,6 +371,7 @@ def test_optional_email_and_user_thank_you(monkeypatch):
     monkeypatch.setattr(db, "get_troubleshooting_reply", fake_get_troubleshooting_reply)
     monkeypatch.setattr("backend.app.routers.public.send_query_lead_alert", fake_send_email)
     monkeypatch.setattr("backend.app.routers.public.send_whatsapp_team_alert", fake_send_wa)
+    monkeypatch.setattr("backend.app.routers.public.send_query_user_confirmation", fake_send_email)
     monkeypatch.setattr("backend.app.routers.public.process_lead_transcription_and_translation", fake_bg)
     monkeypatch.setattr("backend.app.routers.public.send_query_user_confirmation", fake_user_confirm)
     monkeypatch.setattr(settings, "RECAPTCHA_SECRET_KEY", "")
@@ -402,10 +422,14 @@ def test_query_email_templates_include_superweld_logo():
     assert "PRIORITY: EXPERT REQUESTED" in team_html
     assert "Open Lead in Dashboard" in team_html
     assert "https://wa.me/919818588486" in team_html
+    assert "Plant Type" not in team_html
+    assert "Problem Category" not in team_html
 
     user_html = build_query_user_email_html(sample_lead)
     assert SUPERWELD_LOGO_URL in user_html
     assert "QUERY RECEIVED" in user_html
     assert "lead-tpl-1" not in user_html
     assert "Reference ID" not in user_html
+    assert "Plant Type" not in user_html
+    assert "Problem Area" not in user_html
     assert "Message Us on WhatsApp" in user_html

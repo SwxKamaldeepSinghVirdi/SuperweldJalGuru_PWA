@@ -345,9 +345,15 @@ async def create_query_lead(
     await verify_captcha_token(body.captchaToken, request.client.host if request.client else None)
     raw_phone = (body.phone or "").strip()
     raw_email = (body.email or "").strip().lower()
-    digits = re.sub(r"\D", "", raw_phone)
-    if len(digits) < 7 or len(digits) > 15:
-        raise HTTPException(status_code=400, detail="Please enter a valid phone or WhatsApp number.")
+    if not raw_phone and not raw_email:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter an email address or phone/WhatsApp number.",
+        )
+    if raw_phone:
+        digits = re.sub(r"\D", "", raw_phone)
+        if len(digits) < 7 or len(digits) > 15:
+            raise HTTPException(status_code=400, detail="Please enter a valid phone or WhatsApp number.")
     if raw_email and not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", raw_email):
         raise HTTPException(status_code=400, detail="Please enter a valid email address.")
     if not body.consentGiven:
