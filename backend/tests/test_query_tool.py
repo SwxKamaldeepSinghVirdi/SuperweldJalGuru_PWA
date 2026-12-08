@@ -402,10 +402,14 @@ def test_query_email_templates_include_superweld_logo():
     assert "PRIORITY: EXPERT REQUESTED" in team_html
     assert "Open Lead in Dashboard" in team_html
     assert "https://wa.me/919818588486" in team_html
+    assert "Plant Type" not in team_html
+    assert "Problem Category" not in team_html
 
     user_html = build_query_user_email_html(sample_lead)
     assert SUPERWELD_LOGO_URL in user_html
     assert "QUERY RECEIVED" in user_html
     assert "lead-tpl-1" not in user_html
     assert "Reference ID" not in user_html
+    assert "Plant Type" not in user_html
+    assert "Problem Area" not in user_html
     assert "Message Us on WhatsApp" in user_html
