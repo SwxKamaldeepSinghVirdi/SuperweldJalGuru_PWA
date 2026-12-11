@@ -9,16 +9,37 @@ import './frame.css';
  * Mount target: `#chat-bot` (or any element with `[data-jalguru-chat]`).
  * The build is separate from the main SPA build (see vite.chat.config.ts) so
  * `/query` and the rest of the app stay untouched.
+ *
+ * Cross-origin embed: the host page can set `data-jalguru-origin` on the mount
+ * element, or set `window.JalGuruChatConfig = { origin: "https://..." }`
+ * before the script loads. This base URL is used for the iframe and the
+ * "Open Website" link so they resolve to the app, not the host page.
  */
 
+interface JalGuruChatConfig {
+  origin?: string;
+}
+
+declare global {
+  interface Window {
+    JalGuruChatConfig?: JalGuruChatConfig;
+  }
+}
+
 const mountedRoots = new WeakMap<HTMLElement, Root>();
+
+function resolveBase(el: HTMLElement): string {
+  const configured =
+    el.dataset.jalguruOrigin || window.JalGuruChatConfig?.origin || '';
+  return (configured || window.location.origin).replace(/\/+$/, '');
+}
 
 function mount(el: HTMLElement): Root | null {
   const existing = mountedRoots.get(el);
   if (existing) return existing;
 
   const root = createRoot(el);
-  root.render(<QueryChatFrame />);
+  root.render(<QueryChatFrame baseUrl={resolveBase(el)} />);
   mountedRoots.set(el, root);
   return root;
 }

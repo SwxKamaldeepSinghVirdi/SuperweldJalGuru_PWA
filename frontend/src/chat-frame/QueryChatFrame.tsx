@@ -13,8 +13,14 @@ import './frame.css';
  * using the existing `?embed=1` mode. The iframe is mounted on first open and
  * kept mounted while closed, so typed text and uploads survive a close/reopen.
  * The panel is non-modal: the page behind stays visible and interactive.
+ *
+ * The `baseUrl` prop (or `data-jalguru-origin` on the mount element) lets the
+ * widget be embedded on a different origin (e.g. WordPress) while the iframe
+ * and "Open Website" link point back to the app.
  */
-export const QueryChatFrame: FC = () => {
+type Props = { baseUrl?: string };
+
+export const QueryChatFrame: FC<Props> = ({ baseUrl }) => {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -22,6 +28,8 @@ export const QueryChatFrame: FC = () => {
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const hasOpenedRef = useRef(false);
+
+  const base = (baseUrl || window.location.origin).replace(/\/+$/, '');
 
   function openPanel() {
     setMounted(true);
@@ -92,7 +100,7 @@ export const QueryChatFrame: FC = () => {
           className="jgc-launcher"
         >
           <img
-            src={jalguruAvatar}
+            src={`${base}${jalguruAvatar}`}
             alt=""
             width={36}
             height={36}
@@ -119,7 +127,7 @@ export const QueryChatFrame: FC = () => {
               </h2>
               <a
                 className="jgc-open-link"
-                href="/query"
+                href={`${base}/query`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -145,7 +153,7 @@ export const QueryChatFrame: FC = () => {
               )}
               <iframe
                 ref={frameRef}
-                src="/query?embed=1"
+                src={`${base}/query?embed=1`}
                 title="JalGuru wastewater treatment assistant"
                 className="jgc-frame"
                 allow="camera; microphone; clipboard-write"
