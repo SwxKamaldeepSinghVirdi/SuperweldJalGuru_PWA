@@ -4,6 +4,20 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+/**
+ * Vercel and FastAPI rewrite /chat/query to the static chat page. Vite's
+ * preview server has no such rewrite, so mirror it locally without touching
+ * the dev server (dev keeps the SPA behaviour of the existing app).
+ */
+function previewChatQuery(req: {url?: string}): void {
+  const url = req.url || '';
+  const queryIndex = url.indexOf('?');
+  const pathname = queryIndex === -1 ? url : url.slice(0, queryIndex);
+  if (pathname === '/chat/query' || pathname === '/chat/query/') {
+    req.url = `/chat/query.html${queryIndex === -1 ? '' : url.slice(queryIndex)}`;
+  }
+}
+
 export default defineConfig(() => {
   return {
     root: path.resolve(__dirname, 'frontend'),
@@ -27,6 +41,16 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+        },
+      },
+      // Preview-only: serve the static chat page for the clean /chat/query URL.
+      {
+        name: 'preview-chat-query-page',
+        configurePreviewServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            previewChatQuery(req);
+            next();
+          });
         },
       },
     ],

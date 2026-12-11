@@ -42,6 +42,14 @@ if DIST_DIR.exists():
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
+    @app.get("/chat/query", include_in_schema=False)
+    @app.get("/chat/query/", include_in_schema=False)
+    async def chat_query_page():
+        candidate = DIST_DIR / "chat" / "query.html"
+        if candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(DIST_DIR / "index.html")
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str):
         candidate = DIST_DIR / full_path

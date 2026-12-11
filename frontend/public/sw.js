@@ -22,8 +22,14 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never cache API calls or external Cloudinary uploads/streams
-  if (url.pathname.startsWith('/api/') || url.origin !== self.location.origin) {
+  // Never cache API calls, the fixed-name chat bundle, or external Cloudinary
+  // uploads/streams. The chat bundle keeps a stable URL, so cache-first would
+  // otherwise serve a stale widget after a deploy.
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/chat/static/') ||
+    url.origin !== self.location.origin
+  ) {
     return;
   }
 

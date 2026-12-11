@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/chat/query",
+      "destination": "/chat/query.html"
+    },
+    {
+      "source": "/chat/query/",
+      "destination": "/chat/query.html"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api"
     },

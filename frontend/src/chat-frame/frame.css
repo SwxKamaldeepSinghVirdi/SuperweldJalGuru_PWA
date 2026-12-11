@@ -1,0 +1,278 @@
+/*
+ * Floating launcher + /query iframe panel for /chat/query.
+ *
+ * Scoped under .jgc-* so the drop-in bundle cannot leak layout rules into a
+ * host page. The host page owns the background; this file owns the launcher
+ * and the chat panel.
+ */
+
+.jgc-launcher {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 8px;
+  border: 1px solid rgba(4, 120, 87, 0.2);
+  border-radius: 9999px;
+  background: linear-gradient(to right, #047857, #059669);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(6, 78, 59, 0.2);
+  transition:
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.jgc-launcher:hover {
+  background: linear-gradient(to right, #065f46, #047857);
+}
+
+.jgc-launcher:active {
+  transform: translateY(1px);
+}
+
+.jgc-launcher:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 3px;
+}
+
+.jgc-launcher-avatar {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.jgc-launcher-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jgc-launcher-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.jgc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0;
+  /* Non-modal: clicks outside the panel pass through to the page behind. */
+  pointer-events: none;
+}
+
+.jgc-overlay.is-open {
+  display: flex;
+}
+
+.jgc-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 25px 50px -12px rgba(2, 6, 23, 0.35);
+  pointer-events: auto;
+}
+
+.jgc-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #cfe3f5;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #f0f9ff 100%);
+}
+
+.jgc-panel-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.jgc-open-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.jgc-open-link:hover,
+.jgc-open-link:focus-visible {
+  border-color: #a7f3d0;
+  background: #f8fafc;
+  color: #047857;
+  text-decoration: none;
+}
+
+.jgc-open-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.jgc-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.jgc-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.jgc-close:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+.jgc-frame-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #eaf5fd;
+}
+
+.jgc-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #eaf5fd;
+}
+
+.jgc-frame-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #eaf5fd;
+  color: #0b4f9c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.jgc-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #cfe3f5;
+  border-top-color: #0b4f9c;
+  border-radius: 9999px;
+  animation: jgc-spin 0.8s linear infinite;
+}
+
+@keyframes jgc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 640px) {
+  .jgc-launcher {
+    right: 24px;
+    bottom: 24px;
+  }
+
+  .jgc-overlay {
+    padding: 16px;
+  }
+
+  .jgc-panel {
+    width: min(420px, 100%);
+    height: min(85dvh, 640px);
+    border: 3px solid #fff;
+    border-radius: 24px;
+    box-shadow:
+      0 0 0 1px rgba(2, 69, 129, 0.16),
+      0 24px 60px -12px rgba(2, 40, 90, 0.42);
+    animation: jgc-panel-in 200ms ease-out both;
+  }
+}
+
+@media (max-width: 639px) {
+  .jgc-panel-head {
+    padding-inline: 9px;
+  }
+
+  .jgc-open-link {
+    padding-inline: 10px;
+  }
+}
+
+@keyframes jgc-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jgc-panel {
+    animation: none;
+  }
+}

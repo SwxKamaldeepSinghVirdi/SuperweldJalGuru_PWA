@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState, type FC } from 'react';
+import { ExternalLink, MessageSquareText } from 'lucide-react';
+import jalguruAvatar from '../assets/images/jalguru-avatar.webp';
+import './frame.css';
+
+/**
+ * JalGuru launcher for /chat/query.
+ *
+ * Closed: only a floating "Ask JalGuru" button (the host page supplies the
+ * soft branded background).
+ *
+ * Open: a chat-style panel whose body is an iframe of the real /query form
+ * using the existing `?embed=1` mode. The iframe is mounted on first open and
+ * kept mounted while closed, so typed text and uploads survive a close/reopen.
+ * The panel is non-modal: the page behind stays visible and interactive.
+ */
+export const QueryChatFrame: FC = () => {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const hasOpenedRef = useRef(false);
+
+  function openPanel() {
+    setMounted(true);
+    setOpen(true);
+  }
+
+  function closePanel() {
+    setOpen(false);
+  }
+
+  // Escape closes the panel. Keydown inside the same-origin iframe does not
+  // bubble to this document, so listen there too once the frame has loaded.
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+
+    let frameDocument: Document | null = null;
+    try {
+      frameDocument = frameRef.current?.contentDocument ?? null;
+      frameDocument?.addEventListener('keydown', onKeyDown);
+    } catch {
+      // Cross-origin iframes cannot be inspected; parent handler still works.
+    }
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      frameDocument?.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, loaded]);
+
+  // Return focus to the launcher after closing (but not on first page load).
+  useEffect(() => {
+    if (open) {
+      hasOpenedRef.current = true;
+      return;
+    }
+    if (hasOpenedRef.current) {
+      launcherRef.current?.focus();
+    }
+  }, [open]);
+
+  // Move focus into the loaded form once the panel is visible.
+  useEffect(() => {
+    if (!open || !loaded) return;
+    const id = window.setTimeout(() => {
+      try {
+        frameRef.current?.contentWindow?.focus();
+      } catch {
+        // Cross-document focus can fail in some browsers; ignore.
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [open, loaded]);
+
+  return (
+    <>
+      {!open && (
+        <button
+          ref={launcherRef}
+          type="button"
+          onClick={openPanel}
+          aria-label="Open Ask JalGuru query chat"
+          className="jgc-launcher"
+        >
+          <img
+            src={jalguruAvatar}
+            alt=""
+            width={36}
+            height={36}
+            className="jgc-launcher-avatar"
+          />
+          <span className="jgc-launcher-label">
+            <MessageSquareText className="jgc-launcher-icon" aria-hidden />
+            <span>Ask JalGuru</span>
+          </span>
+        </button>
+      )}
+
+      {(open || mounted) && (
+        <div
+          className={`jgc-overlay${open ? ' is-open' : ''}`}
+          role={open ? 'dialog' : undefined}
+          aria-labelledby={open ? 'jgc-title' : undefined}
+          aria-hidden={open ? undefined : true}
+        >
+          <div className="jgc-panel">
+            <header className="jgc-panel-head">
+              <h2 id="jgc-title" className="jgc-panel-title">
+                Ask JalGuru
+              </h2>
+              <a
+                className="jgc-open-link"
+                href="/query"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Open Website</span>
+                <ExternalLink className="jgc-open-icon" aria-hidden />
+              </a>
+              <button
+                type="button"
+                onClick={closePanel}
+                aria-label="Close JalGuru"
+                className="jgc-close"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="jgc-frame-wrap">
+              {!loaded && (
+                <div className="jgc-frame-loading" aria-live="polite">
+                  <span className="jgc-spinner" aria-hidden />
+                  <span>Loading Ask JalGuru…</span>
+                </div>
+              )}
+              <iframe
+                ref={frameRef}
+                src="/query?embed=1"
+                title="JalGuru wastewater treatment assistant"
+                className="jgc-frame"
+                allow="camera; microphone; clipboard-write"
+                onLoad={() => setLoaded(true)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

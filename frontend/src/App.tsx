@@ -22,6 +22,9 @@ const ProductsCatalogue = lazy(() =>
 const JalGuruChatbot = lazy(() =>
   import('./components/JalGuruChatbot').then((m) => ({ default: m.JalGuruChatbot }))
 );
+const QueryChatFrame = lazy(() =>
+  import('./chat-frame/QueryChatFrame').then((m) => ({ default: m.QueryChatFrame }))
+);
 
 export type PageView = 'landing' | 'doctor' | 'admin' | 'chat' | 'query';
 
@@ -31,6 +34,8 @@ function resolveInitialView(): PageView {
   const queryView = params.get('view');
   const pathname = window.location.pathname.toLowerCase();
   if (queryView === 'landing' || pathname.startsWith('/overview')) return 'landing';
+  // /chat/query is an alias of /query; keep it before the generic /chat check.
+  if (pathname === '/chat/query' || pathname === '/chat/query/') return 'query';
   if (queryView === 'query' || pathname.startsWith('/query')) return 'query';
   if (queryView === 'chat' || pathname.startsWith('/chat')) return 'chat';
   if (queryView === 'admin' || pathname.startsWith('/admin')) return 'admin';
@@ -43,6 +48,13 @@ function resolveInitialView(): PageView {
 function isEmbedMode(): boolean {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('embed') === '1';
+}
+
+/** `/chat/query` is a launcher page, not the full-page query form. */
+function isChatQueryPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = window.location.pathname.toLowerCase();
+  return pathname === '/chat/query' || pathname === '/chat/query/';
 }
 
 export default function App() {
@@ -185,6 +197,25 @@ export default function App() {
   function handleTryProductCalculator(plantType: PlantType) {
     setPreselectedPlantType(plantType);
     navigateToView('doctor');
+  }
+
+  // Dev/SPA fallback for /chat/query. Production serves the static
+  // public/chat/query.html page, but the Vite dev server falls through to the
+  // SPA because it only resolves public HTML files with an explicit extension.
+  if (isChatQueryPath() && !isEmbedMode()) {
+    return (
+      <Suspense fallback={null}>
+        <div
+          className="min-h-dvh"
+          style={{
+            background:
+              'radial-gradient(1200px 600px at 50% -10%, #dcecfb 0%, transparent 60%), linear-gradient(180deg, #eef6fd 0%, #e7f1fa 100%)'
+          }}
+        >
+          <QueryChatFrame />
+        </div>
+      </Suspense>
+    );
   }
 
   if (activeView === 'chat') {
