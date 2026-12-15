@@ -1,6 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryChatFrame } from './QueryChatFrame';
-import '../index.css';
 import './frame.css';
 
 /**

@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
@@ -27,7 +26,7 @@ export default defineConfig(() => {
     // The main build already copies public/ into dist. Do not copy it again
     // into the widget's output directory.
     publicDir: false as const,
-    plugins: [react(), tailwindcss()],
+    plugins: [react()],
     define: {
       'process.env.NODE_ENV': '"production"',
     },

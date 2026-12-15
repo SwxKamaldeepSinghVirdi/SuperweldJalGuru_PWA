@@ -6,23 +6,33 @@
  * and the chat panel.
  */
 
+.jgc-launcher,
+.jgc-launcher *,
+.jgc-overlay,
+.jgc-overlay * {
+  box-sizing: border-box;
+}
+
 .jgc-launcher {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 40;
+  z-index: 99990;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin: 0;
   padding: 8px 16px 8px 8px;
   border: 1px solid rgba(4, 120, 87, 0.2);
   border-radius: 9999px;
   background: linear-gradient(to right, #047857, #059669);
   color: #fff;
-  font-family: inherit;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
   cursor: pointer;
   box-shadow: 0 10px 25px rgba(6, 78, 59, 0.2);
   transition:
@@ -47,6 +57,8 @@
   display: block;
   width: 36px;
   height: 36px;
+  max-width: none;
+  margin: 0;
   border-radius: 9999px;
   object-fit: cover;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
@@ -66,7 +78,7 @@
 .jgc-overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 99995;
   display: none;
   align-items: flex-end;
   justify-content: flex-end;
@@ -87,6 +99,8 @@
   min-height: 0;
   overflow: hidden;
   background: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  text-align: left;
   box-shadow: 0 25px 50px -12px rgba(2, 6, 23, 0.35);
   pointer-events: auto;
 }
@@ -158,6 +172,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -166,6 +181,8 @@
   font-family: inherit;
   font-size: 20px;
   line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
   cursor: pointer;
   transition:
     background-color 150ms ease,
