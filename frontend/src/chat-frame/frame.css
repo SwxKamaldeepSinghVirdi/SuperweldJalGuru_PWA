@@ -15,12 +15,16 @@
 
 .jgc-launcher {
   position: fixed;
+  top: auto;
+  left: auto;
   right: 16px;
-  bottom: 16px;
-  z-index: 99990;
+  bottom: 88px;
+  z-index: 2147483000;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  width: auto;
+  height: auto;
   margin: 0;
   padding: 8px 16px 8px 8px;
   border: 1px solid rgba(4, 120, 87, 0.2);
@@ -78,10 +82,17 @@
 .jgc-overlay {
   position: fixed;
   inset: 0;
-  z-index: 99995;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2147483001;
   display: none;
   align-items: flex-end;
   justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   padding: 0;
   /* Non-modal: clicks outside the panel pass through to the page behind. */
   pointer-events: none;
@@ -92,11 +103,16 @@
 }
 
 .jgc-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: none;
   height: 100%;
+  max-height: none;
   min-height: 0;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   background: #fff;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -106,14 +122,20 @@
 }
 
 .jgc-panel-head {
+  position: static;
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  height: auto;
   min-height: 44px;
+  margin: 0;
   padding: 8px 12px;
+  border: 0;
   border-bottom: 1px solid #cfe3f5;
   background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #f0f9ff 100%);
+  box-shadow: none;
 }
 
 .jgc-panel-title {
@@ -202,14 +224,21 @@
 .jgc-frame-wrap {
   position: relative;
   flex: 1 1 auto;
+  width: 100%;
   min-height: 0;
+  margin: 0;
+  padding: 0;
   background: #eaf5fd;
 }
 
 .jgc-frame {
   display: block;
   width: 100%;
+  max-width: none;
   height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: #eaf5fd;
 }
@@ -247,7 +276,7 @@
 @media (min-width: 640px) {
   .jgc-launcher {
     right: 24px;
-    bottom: 24px;
+    bottom: 92px;
   }
 
   .jgc-overlay {
@@ -257,6 +286,8 @@
   .jgc-panel {
     width: min(420px, 100%);
     height: min(85dvh, 640px);
+    margin: 0;
+    padding: 0;
     border: 3px solid #fff;
     border-radius: 24px;
     box-shadow:
