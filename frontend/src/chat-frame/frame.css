@@ -43,6 +43,12 @@
     box-shadow 150ms ease;
 }
 
+@media (max-width: 767px) {
+  .jgc-hero-card {
+    margin-top: 16px;
+  }
+}
+
 .jgc-hero-card:hover {
   background: rgba(255, 255, 255, 0.84);
   transform: translateY(-1px);
