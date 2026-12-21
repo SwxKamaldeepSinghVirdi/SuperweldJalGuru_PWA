@@ -264,9 +264,16 @@ div.jgc-overlay {
   align-items: flex-end;
   justify-content: flex-end;
   width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
   height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
   margin: 0 !important;
-  padding: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  box-sizing: border-box !important;
+  transform: none !important;
   /* Non-modal: clicks outside the panel pass through to the page behind. */
   pointer-events: none;
 }
@@ -280,6 +287,7 @@ div.jgc-overlay div.jgc-panel {
   display: flex !important;
   flex-direction: column !important;
   width: 100% !important;
+  min-width: 0 !important;
   max-width: none !important;
   height: 100% !important;
   height: 100dvh !important;
@@ -287,6 +295,9 @@ div.jgc-overlay div.jgc-panel {
   min-height: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
   overflow: hidden !important;
   background: #fff;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -301,13 +312,15 @@ div.jgc-overlay div.jgc-panel {
   flex: none;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  width: 100% !important;
+  min-width: 0 !important;
   height: auto;
   min-height: 44px;
-  margin: 0;
+  margin: 0 !important;
   padding: 8px 12px;
   border: 0;
   border-bottom: 1px solid #cfe3f5;
+  box-sizing: border-box !important;
   background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #f0f9ff 100%);
   box-shadow: none;
 }
@@ -399,9 +412,15 @@ div.jgc-overlay div.jgc-frame-wrap {
   position: relative !important;
   flex: 1 1 auto !important;
   width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
   min-height: 0 !important;
+  max-height: none !important;
   margin: 0 !important;
   padding: 0 !important;
+  box-sizing: border-box !important;
+  transform: none !important;
   overflow: hidden !important;
   background: #eaf5fd;
 }
@@ -421,7 +440,9 @@ div.jgc-overlay iframe.jgc-frame {
   min-height: 100% !important;
   max-height: none !important;
   aspect-ratio: auto !important;
+  box-sizing: border-box !important;
   transform: none !important;
+  zoom: 1 !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -473,8 +494,8 @@ div.jgc-overlay iframe.jgc-frame {
     height: min(85dvh, 640px) !important;
     margin: 0 !important;
     padding: 0 !important;
-    border: 3px solid #fff;
-    border-radius: 24px;
+    border: 3px solid #fff !important;
+    border-radius: 24px !important;
     box-shadow:
       0 0 0 1px rgba(2, 69, 129, 0.16),
       0 24px 60px -12px rgba(2, 40, 90, 0.42);

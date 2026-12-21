@@ -120,16 +120,22 @@ export const QueryChatFrame: FC<Props> = ({
     }
 
     syncSize();
+    const rafId = window.requestAnimationFrame(syncSize);
     const ro =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(syncSize)
         : null;
     ro?.observe(wrap);
     window.addEventListener('resize', syncSize);
+    window.addEventListener('orientationchange', syncSize);
+    window.visualViewport?.addEventListener('resize', syncSize);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       ro?.disconnect();
       window.removeEventListener('resize', syncSize);
+      window.removeEventListener('orientationchange', syncSize);
+      window.visualViewport?.removeEventListener('resize', syncSize);
     };
   }, [open, mounted, loaded]);
 
@@ -177,13 +183,9 @@ export const QueryChatFrame: FC<Props> = ({
               src={`${base}/query?embed=1`}
               title="JalGuru wastewater treatment assistant"
               className="jgc-frame"
-              width="100%"
-              height="100%"
               style={{
                 position: 'absolute',
                 inset: 0,
-                width: '100%',
-                height: '100%',
                 maxWidth: 'none',
                 maxHeight: 'none',
                 aspectRatio: 'auto',
