@@ -142,6 +142,9 @@ export const QueryChatFrame: FC<Props> = ({
               src={`${base}/query?embed=1`}
               title="JalGuru wastewater treatment assistant"
               className="jgc-frame"
+              width="100%"
+              height="100%"
+              style={{ width: '100%', height: '100%' }}
               allow="camera; microphone; clipboard-write"
               onLoad={() => setLoaded(true)}
             />

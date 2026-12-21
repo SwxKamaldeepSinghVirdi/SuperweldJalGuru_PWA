@@ -251,41 +251,42 @@
   height: 16px;
 }
 
-.jgc-overlay {
-  position: fixed;
-  inset: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2147483001;
+div.jgc-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  z-index: 2147483001 !important;
   display: none;
   align-items: flex-end;
   justify-content: flex-end;
-  width: 100%;
-  height: 100%;
-  margin: 0;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
   padding: 0;
   /* Non-modal: clicks outside the panel pass through to the page behind. */
   pointer-events: none;
 }
 
-.jgc-overlay.is-open {
-  display: flex;
+div.jgc-overlay.is-open {
+  display: flex !important;
 }
 
-.jgc-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
+div.jgc-overlay div.jgc-panel {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
   background: #fff;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   text-align: left;
@@ -393,25 +394,36 @@
   outline-offset: 2px;
 }
 
-.jgc-frame-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
+div.jgc-overlay div.jgc-frame-wrap {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
   background: #eaf5fd;
 }
 
-.jgc-frame {
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
+div.jgc-overlay iframe.jgc-frame {
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   background: #eaf5fd;
 }
 
@@ -451,15 +463,15 @@
     bottom: 92px;
   }
 
-  .jgc-overlay {
-    padding: 16px;
+  div.jgc-overlay {
+    padding: 16px !important;
   }
 
-  .jgc-panel {
-    width: min(420px, 100%);
-    height: min(85dvh, 640px);
-    margin: 0;
-    padding: 0;
+  div.jgc-overlay div.jgc-panel {
+    width: min(420px, calc(100vw - 32px)) !important;
+    height: min(85dvh, 640px) !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border: 3px solid #fff;
     border-radius: 24px;
     box-shadow:
