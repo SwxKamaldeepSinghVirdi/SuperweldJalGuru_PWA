@@ -17,11 +17,12 @@
 
 .jgc-hero-card {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  max-width: 360px;
+  min-width: 0;
+  max-width: min(360px, 100%);
   margin: 0;
   padding: 16px 18px;
   border: 1px solid rgba(255, 255, 255, 0.65);
@@ -262,8 +263,8 @@ div.jgc-overlay {
   display: none;
   align-items: flex-end;
   justify-content: flex-end;
-  width: 100% !important;
-  height: 100% !important;
+  width: auto !important;
+  height: auto !important;
   margin: 0 !important;
   padding: 0;
   /* Non-modal: clicks outside the panel pass through to the page behind. */
@@ -468,7 +469,7 @@ div.jgc-overlay iframe.jgc-frame {
   }
 
   div.jgc-overlay div.jgc-panel {
-    width: min(420px, calc(100vw - 32px)) !important;
+    width: min(420px, 100%) !important;
     height: min(85dvh, 640px) !important;
     margin: 0 !important;
     padding: 0 !important;

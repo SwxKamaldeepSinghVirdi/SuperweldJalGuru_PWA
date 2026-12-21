@@ -144,7 +144,16 @@ export const QueryChatFrame: FC<Props> = ({
               className="jgc-frame"
               width="100%"
               height="100%"
-              style={{ width: '100%', height: '100%' }}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                maxWidth: 'none',
+                maxHeight: 'none',
+                aspectRatio: 'auto',
+                border: 0,
+              }}
               allow="camera; microphone; clipboard-write"
               onLoad={() => setLoaded(true)}
             />
