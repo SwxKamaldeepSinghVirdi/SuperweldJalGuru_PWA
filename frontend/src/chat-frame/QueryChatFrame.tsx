@@ -35,6 +35,7 @@ export const QueryChatFrame: FC<Props> = ({
   const [loaded, setLoaded] = useState(false);
 
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const hasOpenedRef = useRef(false);
 
@@ -98,6 +99,40 @@ export const QueryChatFrame: FC<Props> = ({
     return () => window.clearTimeout(id);
   }, [open, loaded]);
 
+  // Lock iframe to exact wrapper pixel dimensions so mobile viewport scaling or
+  // WordPress theme rules can never shrink it into a corner.
+  useEffect(() => {
+    if (!open && !mounted) return;
+    const wrap = wrapRef.current;
+    const frame = frameRef.current;
+    if (!wrap || !frame) return;
+
+    function syncSize() {
+      if (!wrap || !frame) return;
+      const w = Math.round(wrap.clientWidth);
+      const h = Math.round(wrap.clientHeight);
+      if (w > 0 && h > 0) {
+        frame.setAttribute('width', String(w));
+        frame.setAttribute('height', String(h));
+        frame.style.setProperty('width', `${w}px`, 'important');
+        frame.style.setProperty('height', `${h}px`, 'important');
+      }
+    }
+
+    syncSize();
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(syncSize)
+        : null;
+    ro?.observe(wrap);
+    window.addEventListener('resize', syncSize);
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncSize);
+    };
+  }, [open, mounted, loaded]);
+
   const overlay =
     open || mounted ? (
       <div
@@ -130,7 +165,7 @@ export const QueryChatFrame: FC<Props> = ({
             </button>
           </header>
 
-          <div className="jgc-frame-wrap">
+          <div ref={wrapRef} className="jgc-frame-wrap">
             {!loaded && (
               <div className="jgc-frame-loading" aria-live="polite">
                 <span className="jgc-spinner" aria-hidden />
