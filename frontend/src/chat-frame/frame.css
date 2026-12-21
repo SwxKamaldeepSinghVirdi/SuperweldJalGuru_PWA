@@ -513,6 +513,33 @@ div.jgc-overlay iframe.jgc-frame {
   }
 }
 
+/*
+ * Explicit mobile override when WordPress horizontal overflow widens the CSS
+ * layout viewport >= 640px and falsely triggers @media (min-width: 640px).
+ */
+div.jgc-overlay.is-mobile {
+  padding: 0 !important;
+}
+
+div.jgc-overlay.is-mobile div.jgc-panel {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+div.jgc-overlay.is-mobile .jgc-panel-head {
+  padding-inline: 9px;
+}
+
+div.jgc-overlay.is-mobile .jgc-open-link {
+  padding-inline: 10px;
+}
+
 @keyframes jgc-panel-in {
   from {
     opacity: 0;

@@ -25,6 +25,25 @@ type Props = {
   isEmbed?: boolean;
 };
 
+function getViewportMetrics() {
+  const innerW =
+    window.innerWidth || document.documentElement.clientWidth || 0;
+  const vvW = window.visualViewport?.width ?? innerW;
+  const screenW = window.screen?.width || innerW;
+  const minW = Math.min(innerW, vvW, screenW);
+  const isMobile = minW > 0 && minW < 640;
+
+  const innerH =
+    window.innerHeight || document.documentElement.clientHeight || 0;
+  const vvH = window.visualViewport?.height ?? innerH;
+
+  return {
+    isMobile,
+    vw: Math.round(vvW),
+    vh: Math.round(vvH),
+  };
+}
+
 export const QueryChatFrame: FC<Props> = ({
   baseUrl,
   variant = 'hero',
@@ -33,8 +52,12 @@ export const QueryChatFrame: FC<Props> = ({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && getViewportMetrics().isMobile,
+  );
 
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const hasOpenedRef = useRef(false);
@@ -99,15 +122,35 @@ export const QueryChatFrame: FC<Props> = ({
     return () => window.clearTimeout(id);
   }, [open, loaded]);
 
-  // Lock iframe to exact wrapper pixel dimensions so mobile viewport scaling or
-  // WordPress theme rules can never shrink it into a corner.
+  // Track true mobile viewport width (visualViewport / screen.width) even when
+  // WordPress horizontal overflow widens the CSS layout viewport >= 640px, and
+  // lock iframe to exact wrapper pixel dimensions after paint.
   useEffect(() => {
-    if (!open && !mounted) return;
-    const wrap = wrapRef.current;
-    const frame = frameRef.current;
-    if (!wrap || !frame) return;
+    function syncOverlayAndFrame() {
+      const { isMobile: nextMobile, vw, vh } = getViewportMetrics();
+      setIsMobile(nextMobile);
 
-    function syncSize() {
+      const overlayEl = overlayRef.current;
+      if (overlayEl) {
+        if (nextMobile && vw > 0 && vh > 0) {
+          overlayEl.style.setProperty('left', '0px', 'important');
+          overlayEl.style.setProperty('top', '0px', 'important');
+          overlayEl.style.setProperty('right', 'auto', 'important');
+          overlayEl.style.setProperty('bottom', 'auto', 'important');
+          overlayEl.style.setProperty('width', `${vw}px`, 'important');
+          overlayEl.style.setProperty('height', `${vh}px`, 'important');
+        } else {
+          overlayEl.style.removeProperty('left');
+          overlayEl.style.removeProperty('top');
+          overlayEl.style.removeProperty('right');
+          overlayEl.style.removeProperty('bottom');
+          overlayEl.style.removeProperty('width');
+          overlayEl.style.removeProperty('height');
+        }
+      }
+
+      const wrap = wrapRef.current;
+      const frame = frameRef.current;
       if (!wrap || !frame) return;
       const w = Math.round(wrap.clientWidth);
       const h = Math.round(wrap.clientHeight);
@@ -119,30 +162,43 @@ export const QueryChatFrame: FC<Props> = ({
       }
     }
 
-    syncSize();
-    const rafId = window.requestAnimationFrame(syncSize);
+    syncOverlayAndFrame();
+
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      syncOverlayAndFrame();
+      raf2 = window.requestAnimationFrame(syncOverlayAndFrame);
+    });
+
+    const wrap = wrapRef.current;
     const ro =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(syncSize)
+      wrap && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(syncOverlayAndFrame)
         : null;
-    ro?.observe(wrap);
-    window.addEventListener('resize', syncSize);
-    window.addEventListener('orientationchange', syncSize);
-    window.visualViewport?.addEventListener('resize', syncSize);
+    if (wrap) {
+      ro?.observe(wrap);
+    }
+
+    window.addEventListener('resize', syncOverlayAndFrame);
+    window.addEventListener('orientationchange', syncOverlayAndFrame);
+    window.visualViewport?.addEventListener('resize', syncOverlayAndFrame);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
       ro?.disconnect();
-      window.removeEventListener('resize', syncSize);
-      window.removeEventListener('orientationchange', syncSize);
-      window.visualViewport?.removeEventListener('resize', syncSize);
+      window.removeEventListener('resize', syncOverlayAndFrame);
+      window.removeEventListener('orientationchange', syncOverlayAndFrame);
+      window.visualViewport?.removeEventListener('resize', syncOverlayAndFrame);
     };
   }, [open, mounted, loaded]);
 
   const overlay =
     open || mounted ? (
       <div
-        className={`jgc-overlay${open ? ' is-open' : ''}`}
+        ref={overlayRef}
+        className={`jgc-overlay${open ? ' is-open' : ''}${isMobile ? ' is-mobile' : ''}`}
         role={open ? 'dialog' : undefined}
         aria-labelledby={open ? 'jgc-title' : undefined}
         aria-hidden={open ? undefined : true}
