@@ -206,7 +206,7 @@ export default function App() {
     return (
       <Suspense fallback={null}>
         <div
-          className="min-h-dvh"
+          className="min-h-dvh flex items-center justify-center p-6"
           style={{
             background:
               'radial-gradient(1200px 600px at 50% -10%, #dcecfb 0%, transparent 60%), linear-gradient(180deg, #eef6fd 0%, #e7f1fa 100%)'

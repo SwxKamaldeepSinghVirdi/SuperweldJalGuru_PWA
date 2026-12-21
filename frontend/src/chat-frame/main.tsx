@@ -33,12 +33,18 @@ function resolveBase(el: HTMLElement): string {
   return (configured || window.location.origin).replace(/\/+$/, '');
 }
 
+function resolveVariant(el: HTMLElement): 'hero' | 'floating' {
+  return el.dataset.jalguruVariant === 'floating' ? 'floating' : 'hero';
+}
+
 function mount(el: HTMLElement): Root | null {
   const existing = mountedRoots.get(el);
   if (existing) return existing;
 
   const root = createRoot(el);
-  root.render(<QueryChatFrame baseUrl={resolveBase(el)} />);
+  root.render(
+    <QueryChatFrame baseUrl={resolveBase(el)} variant={resolveVariant(el)} />,
+  );
   mountedRoots.set(el, root);
   return root;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FC } from 'react';
-import { ExternalLink, MessageSquareText } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowRight, ExternalLink, MessageSquareText } from 'lucide-react';
 import jalguruAvatar from '../assets/images/jalguru-avatar.webp';
 import './frame.css';
 
@@ -18,9 +19,12 @@ import './frame.css';
  * widget be embedded on a different origin (e.g. WordPress) while the iframe
  * and "Open Website" link point back to the app.
  */
-type Props = { baseUrl?: string };
+type Props = {
+  baseUrl?: string;
+  variant?: 'hero' | 'floating';
+};
 
-export const QueryChatFrame: FC<Props> = ({ baseUrl }) => {
+export const QueryChatFrame: FC<Props> = ({ baseUrl, variant = 'hero' }) => {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -89,80 +93,121 @@ export const QueryChatFrame: FC<Props> = ({ baseUrl }) => {
     return () => window.clearTimeout(id);
   }, [open, loaded]);
 
+  const overlay =
+    open || mounted ? (
+      <div
+        className={`jgc-overlay${open ? ' is-open' : ''}`}
+        role={open ? 'dialog' : undefined}
+        aria-labelledby={open ? 'jgc-title' : undefined}
+        aria-hidden={open ? undefined : true}
+      >
+        <div className="jgc-panel">
+          <header className="jgc-panel-head">
+            <h2 id="jgc-title" className="jgc-panel-title">
+              Ask JalGuru
+            </h2>
+            <a
+              className="jgc-open-link"
+              href={`${base}/query`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>Open Website</span>
+              <ExternalLink className="jgc-open-icon" aria-hidden />
+            </a>
+            <button
+              type="button"
+              onClick={closePanel}
+              aria-label="Close JalGuru"
+              className="jgc-close"
+            >
+              ×
+            </button>
+          </header>
+
+          <div className="jgc-frame-wrap">
+            {!loaded && (
+              <div className="jgc-frame-loading" aria-live="polite">
+                <span className="jgc-spinner" aria-hidden />
+                <span>Loading Ask JalGuru…</span>
+              </div>
+            )}
+            <iframe
+              ref={frameRef}
+              src={`${base}/query?embed=1`}
+              title="JalGuru wastewater treatment assistant"
+              className="jgc-frame"
+              allow="camera; microphone; clipboard-write"
+              onLoad={() => setLoaded(true)}
+            />
+          </div>
+        </div>
+      </div>
+    ) : null;
+
   return (
     <>
-      {!open && (
+      {variant === 'hero' ? (
         <button
           ref={launcherRef}
           type="button"
           onClick={openPanel}
-          aria-label="Open Ask JalGuru query chat"
-          className="jgc-launcher"
+          aria-label="Ask JalGuru — Open water treatment assistant chat"
+          className="jgc-hero-card"
         >
-          <img
-            src={`${base}${jalguruAvatar}`}
-            alt=""
-            width={36}
-            height={36}
-            className="jgc-launcher-avatar"
-          />
-          <span className="jgc-launcher-label">
-            <MessageSquareText className="jgc-launcher-icon" aria-hidden />
-            <span>Ask JalGuru</span>
+          <span className="jgc-hero-avatar-wrap">
+            <img
+              src={`${base}${jalguruAvatar}`}
+              alt=""
+              width={64}
+              height={64}
+              className="jgc-hero-avatar"
+            />
+            <span className="jgc-hero-avatar-dot" aria-hidden />
+          </span>
+
+          <span className="jgc-hero-body">
+            <span className="jgc-hero-title">Ask JalGuru</span>
+            <span className="jgc-hero-subtitle">
+              Your Water Treatment Assistant
+            </span>
+            <span className="jgc-hero-actions">
+              <span className="jgc-hero-status">
+                <span className="jgc-hero-status-dot" aria-hidden />
+                <span>Online</span>
+              </span>
+              <span className="jgc-hero-cta">
+                <span>Chat Now</span>
+                <ArrowRight className="jgc-hero-cta-icon" aria-hidden />
+              </span>
+            </span>
           </span>
         </button>
+      ) : (
+        !open && (
+          <button
+            ref={launcherRef}
+            type="button"
+            onClick={openPanel}
+            aria-label="Open Ask JalGuru query chat"
+            className="jgc-launcher"
+          >
+            <img
+              src={`${base}${jalguruAvatar}`}
+              alt=""
+              width={36}
+              height={36}
+              className="jgc-launcher-avatar"
+            />
+            <span className="jgc-launcher-label">
+              <MessageSquareText className="jgc-launcher-icon" aria-hidden />
+              <span>Ask JalGuru</span>
+            </span>
+          </button>
+        )
       )}
 
-      {(open || mounted) && (
-        <div
-          className={`jgc-overlay${open ? ' is-open' : ''}`}
-          role={open ? 'dialog' : undefined}
-          aria-labelledby={open ? 'jgc-title' : undefined}
-          aria-hidden={open ? undefined : true}
-        >
-          <div className="jgc-panel">
-            <header className="jgc-panel-head">
-              <h2 id="jgc-title" className="jgc-panel-title">
-                Ask JalGuru
-              </h2>
-              <a
-                className="jgc-open-link"
-                href={`${base}/query`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>Open Website</span>
-                <ExternalLink className="jgc-open-icon" aria-hidden />
-              </a>
-              <button
-                type="button"
-                onClick={closePanel}
-                aria-label="Close JalGuru"
-                className="jgc-close"
-              >
-                ×
-              </button>
-            </header>
-
-            <div className="jgc-frame-wrap">
-              {!loaded && (
-                <div className="jgc-frame-loading" aria-live="polite">
-                  <span className="jgc-spinner" aria-hidden />
-                  <span>Loading Ask JalGuru…</span>
-                </div>
-              )}
-              <iframe
-                ref={frameRef}
-                src={`${base}/query?embed=1`}
-                title="JalGuru wastewater treatment assistant"
-                className="jgc-frame"
-                allow="camera; microphone; clipboard-write"
-                onLoad={() => setLoaded(true)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {overlay && createPortal(overlay, document.body)}
     </>
   );
 };
