@@ -22,9 +22,14 @@ import './frame.css';
 type Props = {
   baseUrl?: string;
   variant?: 'hero' | 'floating';
+  isEmbed?: boolean;
 };
 
-export const QueryChatFrame: FC<Props> = ({ baseUrl, variant = 'hero' }) => {
+export const QueryChatFrame: FC<Props> = ({
+  baseUrl,
+  variant = 'hero',
+  isEmbed = false,
+}) => {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -153,7 +158,7 @@ export const QueryChatFrame: FC<Props> = ({ baseUrl, variant = 'hero' }) => {
           type="button"
           onClick={openPanel}
           aria-label="Ask JalGuru — Open water treatment assistant chat"
-          className="jgc-hero-card"
+          className={`jgc-hero-card${isEmbed ? ' is-embed' : ''}`}
         >
           <span className="jgc-hero-avatar-wrap">
             <img

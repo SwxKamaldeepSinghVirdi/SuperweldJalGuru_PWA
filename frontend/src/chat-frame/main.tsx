@@ -41,9 +41,16 @@ function mount(el: HTMLElement): Root | null {
   const existing = mountedRoots.get(el);
   if (existing) return existing;
 
+  const isEmbed = Boolean(
+    el.dataset.jalguruOrigin || window.JalGuruChatConfig?.origin,
+  );
   const root = createRoot(el);
   root.render(
-    <QueryChatFrame baseUrl={resolveBase(el)} variant={resolveVariant(el)} />,
+    <QueryChatFrame
+      baseUrl={resolveBase(el)}
+      variant={resolveVariant(el)}
+      isEmbed={isEmbed}
+    />,
   );
   mountedRoots.set(el, root);
   return root;

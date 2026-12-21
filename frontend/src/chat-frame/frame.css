@@ -45,7 +45,14 @@
 
 @media (max-width: 767px) {
   .jgc-hero-card {
-    margin-top: 16px;
+    margin: 16px auto 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .jgc-hero-card.is-embed {
+    width: min(360px, calc(100% - 32px));
+    margin: 96px 0 0 32px;
   }
 }
 
