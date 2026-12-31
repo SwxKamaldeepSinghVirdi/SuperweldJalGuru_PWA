@@ -86,10 +86,16 @@ export async function compressImageToWebp(
   });
 }
 
-export function detectMediaKind(file: File): 'photo' | 'video' | 'audio' {
+export function detectMediaKind(file: File): 'photo' | 'video' | 'audio' | 'document' {
   if (file.type.startsWith('video/')) return 'video';
   if (file.type.startsWith('audio/')) return 'audio';
-  return 'photo';
+  if (file.type.startsWith('image/')) return 'photo';
+
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (['mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v', '3gp'].includes(ext)) return 'video';
+  if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'opus', 'flac'].includes(ext)) return 'audio';
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'heif'].includes(ext)) return 'photo';
+  return 'document';
 }
 
 /**

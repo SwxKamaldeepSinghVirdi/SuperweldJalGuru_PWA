@@ -177,7 +177,7 @@ class MediaFileRef(CamelModel):
     publicId: str
     secureUrl: str
     resourceType: Literal["image", "video", "raw"] = "image"
-    mediaKind: Literal["photo", "video", "audio"] = "photo"
+    mediaKind: Literal["photo", "video", "audio", "document"] = "photo"
     format: Optional[str] = ""
     bytes: int = 0
     originalName: Optional[str] = ""

@@ -373,7 +373,7 @@ export interface QueryMediaFile {
   secureUrl: string;
   webpUrl?: string;
   resourceType: 'image' | 'video' | 'raw';
-  mediaKind: 'photo' | 'video' | 'audio';
+  mediaKind: 'photo' | 'video' | 'audio' | 'document';
   format?: string;
   bytes: number;
   originalName?: string;

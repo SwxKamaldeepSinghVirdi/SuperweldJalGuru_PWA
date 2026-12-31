@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Camera,
   FileAudio,
+  FileText,
+  Image as ImageIcon,
   Loader2,
   Mail,
   Mic,
@@ -111,6 +113,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
   const [recording, setRecording] = useState(false);
   const [waveformBars, setWaveformBars] = useState<number[]>(() => Array(WAVE_BAR_COUNT).fill(12));
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [mediaChoice, setMediaChoice] = useState<'photo' | 'video' | null>(null);
   const [previewMedia, setPreviewMedia] = useState<QueryMediaFile | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -118,7 +121,9 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
   const audioCtxRef = useRef<AudioContext | null>(null);
   const waveTimerRef = useRef<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photoGalleryInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const videoGalleryInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
   const attachInputRef = useRef<HTMLInputElement | null>(null);
   const attachMenuRef = useRef<HTMLDivElement | null>(null);
@@ -405,10 +410,32 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
             }}
           />
           <input
+            ref={photoGalleryInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFileSelected(f);
+              e.target.value = '';
+            }}
+          />
+          <input
             ref={videoInputRef}
             type="file"
             accept="video/*"
             capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFileSelected(f);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={videoGalleryInputRef}
+            type="file"
+            accept="video/*"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -430,7 +457,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           <input
             ref={attachInputRef}
             type="file"
-            accept="image/*,video/*,audio/*"
+            accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -464,7 +491,9 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                     <button
                       className="jg-tile"
                       type="button"
-                      onClick={() => photoInputRef.current?.click()}
+                      onClick={() =>
+                        setMediaChoice((c) => (c === 'photo' ? null : 'photo'))
+                      }
                     >
                       <img src={icoImage} alt="" />
                       Upload Image
@@ -472,7 +501,9 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                     <button
                       className="jg-tile"
                       type="button"
-                      onClick={() => videoInputRef.current?.click()}
+                      onClick={() =>
+                        setMediaChoice((c) => (c === 'video' ? null : 'video'))
+                      }
                     >
                       <img src={icoVideo} alt="" />
                       Upload Video
@@ -480,20 +511,71 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                     <button
                       className="jg-tile"
                       type="button"
-                      onClick={() => audioInputRef.current?.click()}
+                      onClick={() => {
+                        setMediaChoice(null);
+                        void startAudioRecording();
+                      }}
                     >
                       <img src={icoVoice} alt="" />
-                      Speak
+                      {recording ? 'Stop Mic' : 'Speak'}
                     </button>
                     <button
                       className="jg-tile"
                       type="button"
-                      onClick={() => attachInputRef.current?.click()}
+                      onClick={() => {
+                        setMediaChoice(null);
+                        attachInputRef.current?.click();
+                      }}
                     >
                       <img src={icoAttach} alt="" />
                       Attach File
                     </button>
                   </div>
+
+                  {mediaChoice && (
+                    <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-[#cfe3f5] bg-[#f4f9fe] p-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const kind = mediaChoice;
+                          setMediaChoice(null);
+                          if (kind === 'photo') {
+                            photoInputRef.current?.click();
+                          } else {
+                            videoInputRef.current?.click();
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b4f9c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#093e7a] cursor-pointer"
+                      >
+                        <Camera className="h-3.5 w-3.5" />
+                        <span>
+                          {mediaChoice === 'photo'
+                            ? 'Take Photo'
+                            : 'Record Video'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const kind = mediaChoice;
+                          setMediaChoice(null);
+                          if (kind === 'photo') {
+                            photoGalleryInputRef.current?.click();
+                          } else {
+                            videoGalleryInputRef.current?.click();
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfe3f5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0b2a52] hover:bg-slate-50 cursor-pointer"
+                      >
+                        <ImageIcon className="h-3.5 w-3.5" />
+                        <span>
+                          {mediaChoice === 'photo'
+                            ? 'Upload Image'
+                            : 'Upload Video'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="jg-or">Or describe your issue</div>
@@ -546,6 +628,20 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                             src={m.secureUrl}
                             title={m.originalName || 'Voice Note'}
                           />
+                        )}
+
+                        {m.mediaKind === 'document' && (
+                          <a
+                            href={m.secureUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex h-16 max-w-[140px] items-center gap-2 rounded-2xl border border-[#cfe3f5] bg-[#f4f9fe] px-2.5 text-xs font-medium text-[#0b2a52] hover:bg-[#e8f3fd]"
+                          >
+                            <FileText className="h-5 w-5 shrink-0 text-[#0b4f9c]" />
+                            <span className="truncate">
+                              {m.originalName || 'Document'}
+                            </span>
+                          </a>
                         )}
 
                         <button
