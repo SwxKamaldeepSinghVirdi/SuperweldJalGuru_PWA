@@ -416,7 +416,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           <input
             ref={audioInputRef}
             type="file"
-            accept="audio/*"
+            accept="audio/*,application/octet-stream"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
