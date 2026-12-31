@@ -1,18 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  Camera,
   CheckCircle2,
-  MessageSquarePlus,
-  Mic,
-  PhoneCall,
-  Send,
   Sparkles,
-  Square,
-  Trash2,
 } from 'lucide-react';
-import { uploadMediaToCloudinary } from '../lib/mediaUpload';
 import { QUERY_TRANSLATIONS, type QueryLanguage } from '../lib/queryTranslations';
-import type { QueryLeadResponse, QueryMediaFile } from '../types/jalguru';
+import type { QueryLeadResponse } from '../types/jalguru';
 
 interface QueryConfirmationViewProps {
   result: QueryLeadResponse;
@@ -36,22 +28,7 @@ export const QueryConfirmationView: React.FC<QueryConfirmationViewProps> = ({
   const [industry, setIndustry] = useState('');
   const [extrasSaved, setExtrasSaved] = useState(false);
   const [extrasSaving, setExtrasSaving] = useState(false);
-
-  // Expert actions
-  const [callRequested, setCallRequested] = useState(false);
-  const [callLoading, setCallLoading] = useState(false);
-  const [askOpen, setAskOpen] = useState(false);
-  const [expertMsg, setExpertMsg] = useState('');
-  const [expertMedia, setExpertMedia] = useState<QueryMediaFile[]>([]);
-  const [uploadPct, setUploadPct] = useState<number | null>(null);
-  const [msgSending, setMsgSending] = useState(false);
-  const [msgSentCount, setMsgSentCount] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  // Voice recording for "Ask an expert"
-  const [recording, setRecording] = useState(false);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
 
   async function handleSaveExtras(e: React.FormEvent) {
     e.preventDefault();
@@ -72,89 +49,6 @@ export const QueryConfirmationView: React.FC<QueryConfirmationViewProps> = ({
       setActionError(err instanceof Error ? err.message : 'Failed to save details.');
     } finally {
       setExtrasSaving(false);
-    }
-  }
-
-  async function handleRequestCall() {
-    if (callRequested || callLoading) return;
-    setCallLoading(true);
-    setActionError(null);
-    try {
-      const res = await fetch(`/api/query-leads/${leadId}/expert-call`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${replyToken}` },
-      });
-      if (!res.ok) throw new Error('Could not request expert call.');
-      setCallRequested(true);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to request expert call.');
-    } finally {
-      setCallLoading(false);
-    }
-  }
-
-  async function handleExpertFile(file: File) {
-    setActionError(null);
-    setUploadPct(0);
-    try {
-      const uploaded = await uploadMediaToCloudinary(file, setUploadPct);
-      setExpertMedia((prev) => [...prev, uploaded]);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Upload failed.');
-    } finally {
-      setUploadPct(null);
-    }
-  }
-
-  async function toggleExpertVoice() {
-    if (recording && recorderRef.current) {
-      recorderRef.current.stop();
-      setRecording(false);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
-      chunksRef.current = [];
-      rec.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-      rec.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' });
-        const file = new File([blob], `expert-voice-${Date.now()}.webm`, { type: blob.type });
-        await handleExpertFile(file);
-      };
-      recorderRef.current = rec;
-      rec.start();
-      setRecording(true);
-    } catch {
-      setActionError('Microphone permission denied or unavailable.');
-    }
-  }
-
-  async function handleSendExpertMessage(e: React.FormEvent) {
-    e.preventDefault();
-    if (!expertMsg.trim() && expertMedia.length === 0) return;
-    setMsgSending(true);
-    setActionError(null);
-    try {
-      const res = await fetch(`/api/query-leads/${leadId}/expert-message`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${replyToken}`,
-        },
-        body: JSON.stringify({ message: expertMsg, mediaFiles: expertMedia }),
-      });
-      if (!res.ok) throw new Error('Could not send follow-up message.');
-      setExpertMsg('');
-      setExpertMedia([]);
-      setMsgSentCount((c) => c + 1);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to send message.');
-    } finally {
-      setMsgSending(false);
     }
   }
 
@@ -181,17 +75,44 @@ export const QueryConfirmationView: React.FC<QueryConfirmationViewProps> = ({
             </p>
             <ul className="space-y-1.5">
               {[
-                t.teaserSettling,
-                t.teaserFoam,
-                t.teaserOdour,
-              ].map((label, i) => (
-                <li key={i}>
+                {
+                  label:
+                    'Top 5 Benefits of Using Bioculture in Wastewater Treatment Plants',
+                  href: 'https://www.superweld.in/blog/top-5-benefits-of-using-bioculture-in-wastewater-treatment-plants/',
+                },
+                {
+                  label:
+                    'Common Aeration Mistakes in STP and ETP (How to Fix Them)',
+                  href: 'https://www.superweld.in/blog/common-aeration-mistakes-in-stp-and-etp/',
+                },
+                {
+                  label: 'Advanced Industrial Wastewater Treatment Solutions',
+                  href: 'https://www.superweld.in/blog/industrial-wastewater-treatment/',
+                },
+                {
+                  label:
+                    'Eliminate ETP/STP Yellowness with Bio-Cultures & Oxygenation',
+                  href: 'https://www.superweld.in/blog/say-goodbye-to-yellowness-with-advanced-bio-cultures-oxygenation-in-stp-etp-treatment/',
+                },
+                {
+                  label:
+                    'Urea & DAP Alternative for Biological Wastewater Treatment',
+                  href: 'https://www.superweld.in/blog/smarter-urea-and-dap-alternative-for-biological-wastewater-treatment/',
+                },
+                {
+                  label: 'Common Feed Flow Management Mistakes in STP',
+                  href: 'https://www.superweld.in/blog/common-feed-flow-management-mistakes-in-stp/',
+                },
+              ].map((item) => (
+                <li key={item.href}>
                   <a
-                    href="#troubleshooting-reply"
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline dark:text-sky-300"
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                    <span>{label}</span>
+                    <span>{item.label}</span>
                   </a>
                 </li>
               ))}
@@ -322,131 +243,10 @@ export const QueryConfirmationView: React.FC<QueryConfirmationViewProps> = ({
           ))}
         </div>
 
-        {/* Expert Action Buttons */}
         {actionError && (
           <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
             {actionError}
           </p>
-        )}
-
-        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={handleRequestCall}
-            disabled={callRequested || callLoading}
-            className={`min-h-14 flex items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition-colors cursor-pointer ${
-              callRequested
-                ? 'bg-emerald-600 text-white'
-                : 'bg-sky-600 text-white hover:bg-sky-700'
-            }`}
-          >
-            <PhoneCall className="h-5 w-5" />
-            <span>
-              {callRequested
-                ? t.callRequestedBtn
-                : callLoading
-                ? t.submittingBtn
-                : t.getCallBtn}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAskOpen((v) => !v)}
-            className="min-h-14 flex items-center justify-center gap-2 rounded-2xl border-2 border-sky-600 px-4 text-sm font-bold text-sky-700 hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/40 cursor-pointer"
-          >
-            <MessageSquarePlus className="h-5 w-5" />
-            <span>{t.askExpertBtn}</span>
-          </button>
-        </div>
-
-        {askOpen && (
-          <form
-            onSubmit={handleSendExpertMessage}
-            className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 dark:border-sky-900/60 dark:bg-sky-950/20 space-y-3"
-          >
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              {t.askExpertHint}
-            </p>
-            <textarea
-              rows={3}
-              value={expertMsg}
-              onChange={(e) => setExpertMsg(e.target.value)}
-              placeholder={t.askExpertPlaceholder}
-              className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleExpertVoice}
-                className={`min-h-11 inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-semibold cursor-pointer ${
-                  recording
-                    ? 'bg-red-600 text-white'
-                    : 'border border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                }`}
-              >
-                {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                <span>{recording ? t.stopRecording : t.recordVoice}</span>
-              </button>
-
-              <label className="min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
-                <Camera className="h-4 w-4" />
-                <span>{t.addPhotoBtn}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleExpertFile(f);
-                    e.target.value = '';
-                  }}
-                />
-              </label>
-
-              {uploadPct !== null && (
-                <span className="text-xs font-medium text-sky-700 dark:text-sky-300">
-                  {t.uploading} {uploadPct}%...
-                </span>
-              )}
-            </div>
-
-            {expertMedia.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {expertMedia.map((m, idx) => (
-                  <span
-                    key={m.publicId}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
-                  >
-                    <span>{m.originalName || m.mediaKind}</span>
-                    <button
-                      type="button"
-                      onClick={() => setExpertMedia((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-slate-400 hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={msgSending || uploadPct !== null}
-              className="min-h-12 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
-            >
-              <Send className="h-4 w-4" />
-              <span>{msgSending ? t.submittingBtn : t.sendExpertBtn}</span>
-            </button>
-
-            {msgSentCount > 0 && (
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                ({msgSentCount}) ✓
-              </p>
-            )}
-          </form>
         )}
       </section>
 

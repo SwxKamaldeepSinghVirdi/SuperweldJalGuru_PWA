@@ -7,7 +7,6 @@ import {
   Mail,
   Mic,
   Pause,
-  Phone,
   Play,
   Plus,
   Send,
@@ -15,6 +14,9 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { PhoneInput } from 'react-international-phone';
+import 'react-international-phone/style.css';
+import { isValidPhoneNumber, type CountryCode } from 'libphonenumber-js';
 import guruHero from '../assets/images/jalguru-ui/guru_hero.png';
 import icoAttach from '../assets/images/jalguru-ui/ico_attach_t.png';
 import icoCloud from '../assets/images/jalguru-ui/ico_cloud_t.png';
@@ -91,6 +93,11 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
   const [uploadingLabel, setUploadingLabel] = useState<string>('');
   const [descriptionText, setDescriptionText] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneCountry, setPhoneCountry] = useState<{
+    iso2: CountryCode;
+    dialCode: string;
+    name: string;
+  }>({ iso2: 'IN', dialCode: '91', name: 'India' });
   const [email, setEmail] = useState('');
   const [consentGiven, setConsentGiven] = useState(false);
   const [captchaToken, setCaptchaToken] = useState('');
@@ -280,18 +287,23 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
       return;
     }
 
-    const cleanPhone = phone.trim();
+    const rawPhone = phone.trim();
+    const digits = rawPhone.replace(/\D/g, '');
+    const localDigits = digits.startsWith(phoneCountry.dialCode)
+      ? digits.slice(phoneCountry.dialCode.length)
+      : digits;
+    const hasPhone = localDigits.length > 0;
+    const cleanPhone = hasPhone ? rawPhone : '';
     const cleanEmail = email.trim();
     if (!cleanPhone && !cleanEmail) {
       setErrorMsg('Please enter an email address or phone/WhatsApp number.');
       return;
     }
-    if (cleanPhone) {
-      const digits = cleanPhone.replace(/\D/g, '');
-      if (digits.length < 7 || digits.length > 15) {
-        setErrorMsg(t.errPhone);
-        return;
-      }
+    if (hasPhone && !isValidPhoneNumber(cleanPhone, phoneCountry.iso2)) {
+      setErrorMsg(
+        `Please enter a valid phone number for ${phoneCountry.name} (+${phoneCountry.dialCode}).`,
+      );
+      return;
     }
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setErrorMsg(t.errEmail);
@@ -349,6 +361,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
             setMediaFiles([]);
             setDescriptionText('');
             setPhone('');
+            setPhoneCountry({ iso2: 'IN', dialCode: '91', name: 'India' });
             setEmail('');
             setConsentGiven(false);
             setErrorMsg(null);
@@ -432,9 +445,14 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                 <div className="jg-greet">
                   <strong className="hi">Namaste! 🙏</strong>
                   <p>
-                    I&apos;m <b>JAL GURU</b>, your wastewater expert assistant.
+                    I&apos;m <b>JAL GURU</b>, your wastewater treatment expert!
                   </p>
-                  <p>Tell me what you are seeing, or upload a photo, video or voice.</p>
+                  <p>What&apos;s troubling your STP, ETP today?</p>
+                  <p>
+                    Facing odour, foaming, poor treatment, high BOD/COD or
+                    something else?
+                  </p>
+                  <p>Tell me what&apos;s happening. Let&apos;s solve it together!</p>
                 </div>
 
                 <div className="jg-share">
@@ -465,7 +483,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                       onClick={() => audioInputRef.current?.click()}
                     >
                       <img src={icoVoice} alt="" />
-                      Upload Voice
+                      Speak
                     </button>
                     <button
                       className="jg-tile"
@@ -648,7 +666,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                           type="text"
                           value={descriptionText}
                           onChange={(e) => setDescriptionText(e.target.value)}
-                          placeholder="Type your message…"
+                          placeholder="Type your problem.."
                           maxLength={1000}
                         />
                         <button
@@ -720,16 +738,23 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                 <label htmlFor="query-phone" className="block text-sm font-semibold text-[#0b2a52]">
                   {t.step5Phone}
                 </label>
-                <div className="mt-1.5 flex items-center gap-2.5 rounded-full border border-[#cfe3f5] bg-white px-4 py-1.5 shadow-xs focus-within:border-[#0b4f9c]">
-                  <Phone className="h-4 w-4 shrink-0 text-[#6b7f95]" />
-                  <input
-                    id="query-phone"
-                    type="tel"
-                    autoFocus
+                <div className="jg-phone-wrap mt-1.5">
+                  <PhoneInput
+                    defaultCountry="in"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98XXXXXXXX"
-                    className="min-h-9 w-full border-0 bg-transparent text-sm text-[#0b2a52] placeholder:text-[#8a97a6] focus:outline-none focus:ring-0"
+                    onChange={(nextPhone, meta) => {
+                      setPhone(nextPhone);
+                      setPhoneCountry({
+                        iso2: meta.country.iso2.toUpperCase() as CountryCode,
+                        dialCode: meta.country.dialCode,
+                        name: meta.country.name,
+                      });
+                    }}
+                    inputProps={{
+                      id: 'query-phone',
+                      autoFocus: true,
+                      placeholder: 'Phone or WhatsApp number',
+                    }}
                   />
                 </div>
               </div>

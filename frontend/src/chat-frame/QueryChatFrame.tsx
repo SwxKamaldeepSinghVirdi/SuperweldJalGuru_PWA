@@ -279,15 +279,11 @@ export const QueryChatFrame: FC<Props> = ({
           <span className="jgc-hero-body">
             <span className="jgc-hero-title">Ask JalGuru</span>
             <span className="jgc-hero-subtitle">
-              Your Water Treatment Assistant
+              Your Wastewater Treatment Expert
             </span>
             <span className="jgc-hero-actions">
-              <span className="jgc-hero-status">
-                <span className="jgc-hero-status-dot" aria-hidden />
-                <span>Online</span>
-              </span>
               <span className="jgc-hero-cta">
-                <span>Chat Now</span>
+                <span>Get Help</span>
                 <ArrowRight className="jgc-hero-cta-icon" aria-hidden />
               </span>
             </span>

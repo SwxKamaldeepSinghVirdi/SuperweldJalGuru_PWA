@@ -109,7 +109,7 @@ export const QUERY_TRANSLATIONS: Record<QueryLanguage, QueryStrings> = {
     errCaptcha: 'Please complete the CAPTCHA verification.',
     confirmTitle: 'Thank you. We have received your problem.',
     confirmMessage:
-      'Our engineers have solved similar cases and will reply to you soon, usually within 24 hours.',
+      'Our engineers have solved similar cases and will reply to you soon.',
     teasersHeading: 'While you wait — common field insights',
     teaserSettling: 'SV30 not settling? It is usually one of three causes.',
     teaserFoam: 'White or brown foam overflowing? See how we cleared it.',
@@ -174,7 +174,7 @@ export const QUERY_TRANSLATIONS: Record<QueryLanguage, QueryStrings> = {
     errCaptcha: 'कृपया CAPTCHA सत्यापन पूरा करें।',
     confirmTitle: 'धन्यवाद। हमें आपकी समस्या प्राप्त हो गई है।',
     confirmMessage:
-      'हमारे इंजीनियरों ने ऐसे ही मामले हल किए हैं और वे आमतौर पर 24 घंटे के भीतर आपसे संपर्क करेंगे।',
+      'हमारे इंजीनियरों ने ऐसे ही मामले हल किए हैं और वे जल्द ही आपसे संपर्क करेंगे।',
     teasersHeading: 'इस बीच — सामान्य फील्ड जानकारी देखें',
     teaserSettling: 'SV30 सेटल नहीं हो रहा? आमतौर पर इसके तीन कारण होते हैं।',
     teaserFoam: 'सफेद या भूरा झाग बाहर आ रहा है? जानें हमने इसे कैसे ठीक किया।',
@@ -239,7 +239,7 @@ export const QUERY_TRANSLATIONS: Record<QueryLanguage, QueryStrings> = {
     errCaptcha: 'يرجى إكمال التحقق CAPTCHA.',
     confirmTitle: 'شكراً لك. لقد استلمنا مشكلتك.',
     confirmMessage:
-      'لقد حل مهندسونا حالات مشابهة وسيتواصلون معك قريباً، عادةً خلال 24 ساعة.',
+      'لقد حل مهندسونا حالات مشابهة وسيتواصلون معك قريباً.',
     teasersHeading: 'أثناء انتظارك — حالات ميدانية شائعة',
     teaserSettling: 'عينة SV30 لا تترسب؟ غالباً ما يكون أحد ثلاثة أسباب.',
     teaserFoam: 'رغوة بيضاء أو بنية تفيض؟ شاهد كيف قمنا بإزالتها.',
@@ -304,7 +304,7 @@ export const QUERY_TRANSLATIONS: Record<QueryLanguage, QueryStrings> = {
     errCaptcha: 'CAPTCHA சரிபார்ப்பை முடிக்கவும்.',
     confirmTitle: 'நன்றி. உங்கள் பிரச்சனை எங்களுக்கு கிடைத்துள்ளது.',
     confirmMessage:
-      'எங்கள் பொறியாளர்கள் இதுபோன்ற பல பிரச்சனைகளைத் தீர்த்துள்ளனர்; பொதுவாக 24 மணி நேரத்திற்குள் உங்களைத் தொடர்பு கொள்வார்கள்.',
+      'எங்கள் பொறியாளர்கள் இதுபோன்ற பல பிரச்சனைகளைத் தீர்த்துள்ளனர்; விரைவில் உங்களைத் தொடர்பு கொள்வார்கள்.',
     teasersHeading: 'நீங்கள் காத்திருக்கும்போது — பொதுவான தகவல்கள்',
     teaserSettling: 'SV30 படியவில்லையா? பொதுவாக மூன்று காரணங்களில் ஒன்றாக இருக்கும்.',
     teaserFoam: 'வெள்ளை அல்லது பழுப்பு நுரை வழிகிறதா? நாங்கள் தீர்த்த விதம்.',
@@ -369,7 +369,7 @@ export const QUERY_TRANSLATIONS: Record<QueryLanguage, QueryStrings> = {
     errCaptcha: 'Tafadhali kamilisha uthibitisho wa CAPTCHA.',
     confirmTitle: 'Asante. Tumepokea tatizo lako.',
     confirmMessage:
-      'Wahandisi wetu wameshatatua matatizo kama haya na watakujibu hivi karibuni, kwa kawaida ndani ya saa 24.',
+      'Wahandisi wetu wameshatatua matatizo kama haya na watakujibu hivi karibuni.',
     teasersHeading: 'Unaposubiri — mambo muhimu ya uwanjani',
     teaserSettling: 'SV30 haitulii? Mara nyingi ni mojawapo ya sababu tatu.',
     teaserFoam: 'Povu jeupe au kahawia linafurika? Tazama jinsi tulivyoliondoa.',
