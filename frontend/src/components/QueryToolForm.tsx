@@ -531,51 +531,6 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                       Attach File
                     </button>
                   </div>
-
-                  {mediaChoice && (
-                    <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl border border-[#cfe3f5] bg-[#f4f9fe] p-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const kind = mediaChoice;
-                          setMediaChoice(null);
-                          if (kind === 'photo') {
-                            photoInputRef.current?.click();
-                          } else {
-                            videoInputRef.current?.click();
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b4f9c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#093e7a] cursor-pointer"
-                      >
-                        <Camera className="h-3.5 w-3.5" />
-                        <span>
-                          {mediaChoice === 'photo'
-                            ? 'Take Photo'
-                            : 'Record Video'}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const kind = mediaChoice;
-                          setMediaChoice(null);
-                          if (kind === 'photo') {
-                            photoGalleryInputRef.current?.click();
-                          } else {
-                            videoGalleryInputRef.current?.click();
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfe3f5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0b2a52] hover:bg-slate-50 cursor-pointer"
-                      >
-                        <ImageIcon className="h-3.5 w-3.5" />
-                        <span>
-                          {mediaChoice === 'photo'
-                            ? 'Upload Image'
-                            : 'Upload Video'}
-                        </span>
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 <div className="jg-or">Or describe your issue</div>
@@ -959,6 +914,85 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                 className="max-h-[85vh] w-auto max-w-full"
               />
             )}
+          </div>
+        </div>
+      )}
+
+      {mediaChoice && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            mediaChoice === 'photo' ? 'Choose photo option' : 'Choose video option'
+          }
+          onClick={() => setMediaChoice(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-white p-5 text-center shadow-2xl"
+          >
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sky-50 text-[#0b4f9c]">
+              {mediaChoice === 'photo' ? (
+                <Camera className="h-5 w-5" />
+              ) : (
+                <Video className="h-5 w-5" />
+              )}
+            </div>
+
+            <h3 className="mt-3 text-base font-semibold text-[#0b2a52]">
+              {mediaChoice === 'photo'
+                ? 'Choose Photo Option'
+                : 'Choose Video Option'}
+            </h3>
+
+            <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  const kind = mediaChoice;
+                  setMediaChoice(null);
+                  if (kind === 'photo') {
+                    photoInputRef.current?.click();
+                  } else {
+                    videoInputRef.current?.click();
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-2 py-3.5 text-sm font-semibold text-[#0b66c3] hover:bg-slate-50 cursor-pointer"
+              >
+                <Camera className="h-4 w-4" />
+                <span>
+                  {mediaChoice === 'photo' ? 'Take Photo' : 'Record Video'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const kind = mediaChoice;
+                  setMediaChoice(null);
+                  if (kind === 'photo') {
+                    photoGalleryInputRef.current?.click();
+                  } else {
+                    videoGalleryInputRef.current?.click();
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-2 py-3.5 text-sm font-semibold text-[#0b66c3] hover:bg-slate-50 cursor-pointer"
+              >
+                <ImageIcon className="h-4 w-4" />
+                <span>
+                  {mediaChoice === 'photo' ? 'Upload Photo' : 'Upload Video'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMediaChoice(null)}
+                className="flex w-full items-center justify-center py-3.5 text-sm font-medium text-slate-500 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
