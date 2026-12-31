@@ -394,7 +394,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           <input
             id="image-upload"
             type="file"
-            accept="image/*"
+            accept="image/*,.jpg,.jpeg,.png,.webp,.heic"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -405,7 +405,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           <input
             id="video-upload"
             type="file"
-            accept="video/*"
+            accept="video/*,.mp4,.mov,.webm,.3gp"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
