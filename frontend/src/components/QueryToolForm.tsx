@@ -18,14 +18,19 @@ import {
 import { PhoneInput } from 'react-international-phone';
 import 'react-international-phone/style.css';
 import { isValidPhoneNumber, type CountryCode } from 'libphonenumber-js';
+import bgHeroHalo from '../assets/images/jalguru-ui/bg_hero_halo_hd.png';
 import guruHero from '../assets/images/jalguru-ui/guru_hero.png';
-import icoAttach from '../assets/images/jalguru-ui/ico_attach_t.png';
-import icoCloud from '../assets/images/jalguru-ui/ico_cloud_t.png';
-import icoImage from '../assets/images/jalguru-ui/ico_image_t.png';
+import icoAttach from '../assets/images/jalguru-ui/ico_attach_hd.png';
+import icoCheck from '../assets/images/jalguru-ui/ico_check_hd.png';
+import icoCloud from '../assets/images/jalguru-ui/ico_cloud_hd.png';
+import icoImage from '../assets/images/jalguru-ui/ico_image_hd.png';
+import icoNamaste from '../assets/images/jalguru-ui/ico_namaste_hd.png';
+import icoQuestion from '../assets/images/jalguru-ui/ico_question_hd.png';
 import icoShield from '../assets/images/jalguru-ui/ico_shield_t.png';
-import icoVideo from '../assets/images/jalguru-ui/ico_video_t.png';
-import icoVoice from '../assets/images/jalguru-ui/ico_voice_t.png';
-import logoDrop from '../assets/images/jalguru-ui/logo_drop.png';
+import icoVideo from '../assets/images/jalguru-ui/ico_video_hd.png';
+import icoVoice from '../assets/images/jalguru-ui/ico_voice_hd.png';
+import icoWaves from '../assets/images/jalguru-ui/ico_waves_hd.png';
+import logoDrop from '../assets/images/jalguru-ui/logo_drop_hd.png';
 import superweldPoweredLogo from '../assets/images/jalguru-ui/superweld-powered-logo.png';
 import { uploadMediaToCloudinary } from '../lib/mediaUpload';
 import { QUERY_TRANSLATIONS } from '../lib/queryTranslations';
@@ -380,6 +385,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
         {/* Header with wave + green swoosh */}
         <header className="jg-head">
           <img className="jg-logo" src={logoDrop} alt="" />
+          <span className="jg-head-divider" aria-hidden="true" />
           <div>
             <h1 className="jg-title">
               JAL <b>GURU</b>
@@ -388,8 +394,13 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           </div>
         </header>
 
-        {/* Guru artwork overlapping header & greeting */}
-        {step === 'compose' && <img className="jg-hero" src={guruHero} alt="" />}
+        {/* Guru artwork overlapping header & greeting with halo splash backdrop */}
+        {step === 'compose' && (
+          <>
+            <img className="jg-hero-halo" src={bgHeroHalo} alt="" aria-hidden="true" />
+            <img className="jg-hero" src={guruHero} alt="" />
+          </>
+        )}
 
         <form onSubmit={handleSubmit} className="flex flex-1 min-h-0 flex-col">
           {/* Hidden file inputs */}
@@ -444,22 +455,42 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
             <>
               <div className="jg-body">
                 <div className="jg-greet">
-                  <strong className="hi">Namaste! 🙏</strong>
-                  <p>
+                  <strong className="hi">
+                    <span>Namaste!</span>
+                    <img src={icoNamaste} alt="" className="jg-namaste-ico" />
+                  </strong>
+                  <p className="jg-greet-intro">
                     I&apos;m <b>JAL GURU</b>, your wastewater treatment expert!
                   </p>
-                  <p>What&apos;s troubling your STP, ETP today?</p>
-                  <p>
-                    Facing odour, foaming, poor treatment, high BOD/COD or
-                    something else?
-                  </p>
-                  <p>Tell me what&apos;s happening. Let&apos;s solve it together!</p>
+                  <ul className="jg-greet-list">
+                    <li className="jg-greet-item">
+                      <img src={icoQuestion} alt="" className="jg-greet-ico" />
+                      <span>What&apos;s troubling your STP, ETP today?</span>
+                    </li>
+                    <li className="jg-greet-item">
+                      <img src={icoWaves} alt="" className="jg-greet-ico" />
+                      <span>
+                        Facing odour, foaming, poor treatment, high BOD/COD or
+                        something else?
+                      </span>
+                    </li>
+                    <li className="jg-greet-item">
+                      <img src={icoCheck} alt="" className="jg-greet-ico" />
+                      <span>
+                        Tell me what&apos;s happening. Let&apos;s solve it together!
+                      </span>
+                    </li>
+                  </ul>
                 </div>
 
                 <div className="jg-share">
-                  <h2>
-                    <img src={icoCloud} alt="" />
-                    Share Your Query <small>(Optional)</small>
+                  <h2 className="jg-share-head">
+                    <span className="jg-share-line" aria-hidden="true" />
+                    <span className="jg-share-title">
+                      <img src={icoCloud} alt="" />
+                      Share Your Query <small>(Optional)</small>
+                    </span>
+                    <span className="jg-share-line" aria-hidden="true" />
                   </h2>
                   <div className="jg-tiles">
                     <label htmlFor="image-upload" className="jg-tile">
@@ -835,6 +866,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
             <img src={icoShield} alt="" />
             Your information is safe with us
           </span>
+          <span className="jg-foot-divider" aria-hidden="true" />
           <span className="pw">
             <span>Powered by</span>
             <img src={superweldPoweredLogo} alt="SuperWeld Eco-Solutions" />
