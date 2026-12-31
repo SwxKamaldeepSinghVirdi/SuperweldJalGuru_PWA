@@ -118,8 +118,6 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
   const discardRecordingRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const waveTimerRef = useRef<number | null>(null);
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const videoInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
   const attachInputRef = useRef<HTMLInputElement | null>(null);
   const attachMenuRef = useRef<HTMLDivElement | null>(null);
@@ -394,7 +392,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
         <form onSubmit={handleSubmit} className="flex flex-1 min-h-0 flex-col">
           {/* Hidden file inputs */}
           <input
-            ref={photoInputRef}
+            id="image-upload"
             type="file"
             accept="image/*"
             className="hidden"
@@ -405,7 +403,7 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
             }}
           />
           <input
-            ref={videoInputRef}
+            id="video-upload"
             type="file"
             accept="video/*"
             className="hidden"
@@ -460,22 +458,14 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
                     Share Your Query <small>(Optional)</small>
                   </h2>
                   <div className="jg-tiles">
-                    <button
-                      className="jg-tile"
-                      type="button"
-                      onClick={() => photoInputRef.current?.click()}
-                    >
+                    <label htmlFor="image-upload" className="jg-tile">
                       <img src={icoImage} alt="" />
                       Upload Image
-                    </button>
-                    <button
-                      className="jg-tile"
-                      type="button"
-                      onClick={() => videoInputRef.current?.click()}
-                    >
+                    </label>
+                    <label htmlFor="video-upload" className="jg-tile">
                       <img src={icoVideo} alt="" />
                       Upload Video
-                    </button>
+                    </label>
                     <button
                       className="jg-tile"
                       type="button"
@@ -634,28 +624,22 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
 
                           {attachMenuOpen && (
                             <div className="absolute bottom-12 left-0 z-30 w-48 rounded-2xl border border-[#cfe3f5] bg-white p-1.5 shadow-lg">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAttachMenuOpen(false);
-                                  photoInputRef.current?.click();
-                                }}
+                              <label
+                                htmlFor="image-upload"
+                                onClick={() => setAttachMenuOpen(false)}
                                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0b2a52] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
                               >
                                 <Camera className="h-4 w-4 shrink-0 text-[#0267b4]" />
                                 <span>Upload Image</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAttachMenuOpen(false);
-                                  videoInputRef.current?.click();
-                                }}
+                              </label>
+                              <label
+                                htmlFor="video-upload"
+                                onClick={() => setAttachMenuOpen(false)}
                                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#0b2a52] transition-colors hover:bg-[#eaf5fd] hover:text-[#0b4f9c] cursor-pointer"
                               >
                                 <Video className="h-4 w-4 shrink-0 text-indigo-600" />
                                 <span>Upload Video</span>
-                              </button>
+                              </label>
                               <button
                                 type="button"
                                 onClick={() => {
