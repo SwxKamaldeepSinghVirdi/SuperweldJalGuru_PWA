@@ -394,14 +394,6 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           </div>
         </header>
 
-        {/* Guru artwork overlapping header & greeting with halo splash backdrop */}
-        {step === 'compose' && (
-          <>
-            <img className="jg-hero-halo" src={bgHeroHalo} alt="" aria-hidden="true" />
-            <img className="jg-hero" src={guruHero} alt="" />
-          </>
-        )}
-
         <form onSubmit={handleSubmit} className="flex flex-1 min-h-0 flex-col">
           {/* Hidden file inputs */}
           <input
@@ -454,33 +446,42 @@ export const QueryToolForm: React.FC<QueryToolFormProps> = ({ embedded = false }
           {step === 'compose' && (
             <>
               <div className="jg-body">
-                <div className="jg-greet">
-                  <strong className="hi">
-                    <span>Namaste!</span>
-                    <img src={icoNamaste} alt="" className="jg-namaste-ico" />
-                  </strong>
-                  <p className="jg-greet-intro">
-                    I&apos;m <b>JAL GURU</b>, your wastewater treatment expert!
-                  </p>
-                  <ul className="jg-greet-list">
-                    <li className="jg-greet-item">
-                      <img src={icoQuestion} alt="" className="jg-greet-ico" />
-                      <span>What&apos;s troubling your STP, ETP today?</span>
-                    </li>
-                    <li className="jg-greet-item">
-                      <img src={icoWaves} alt="" className="jg-greet-ico" />
-                      <span>
-                        Facing odour, foaming, poor treatment, high BOD/COD or
-                        something else?
-                      </span>
-                    </li>
-                    <li className="jg-greet-item">
-                      <img src={icoCheck} alt="" className="jg-greet-ico" />
-                      <span>
-                        Tell me what&apos;s happening. Let&apos;s solve it together!
-                      </span>
-                    </li>
-                  </ul>
+                <div className="jg-intro-row">
+                  <div className="jg-greet">
+                    <strong className="hi">
+                      <span>Namaste!</span>
+                      <img src={icoNamaste} alt="" className="jg-namaste-ico" />
+                    </strong>
+                    <p className="jg-greet-intro">
+                      I&apos;m <b>JAL GURU</b>, your wastewater treatment expert!
+                    </p>
+                    <ul className="jg-greet-list">
+                      <li className="jg-greet-item">
+                        <img src={icoQuestion} alt="" className="jg-greet-ico" />
+                        <span>What&apos;s troubling your STP, ETP today?</span>
+                      </li>
+                      <li className="jg-greet-item">
+                        <img src={icoWaves} alt="" className="jg-greet-ico" />
+                        <span>
+                          Facing odour, foaming, poor treatment, high BOD/COD or
+                          something else?
+                        </span>
+                      </li>
+                      <li className="jg-greet-item">
+                        <img src={icoCheck} alt="" className="jg-greet-ico" />
+                        <span>
+                          Tell me what&apos;s happening. Let&apos;s solve it together!
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="jg-hero-wrap" aria-hidden="true">
+                    <img className="jg-hero-halo" src={bgHeroHalo} alt="" />
+                    <img className="jg-hero" src={guruHero} alt="" />
+                  </div>
+
+                  <div className="jg-intro-wave" aria-hidden="true" />
                 </div>
 
                 <div className="jg-share">
